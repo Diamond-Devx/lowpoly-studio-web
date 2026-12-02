@@ -26,7 +26,6 @@ export const siteConfig = {
   ],
   social: {
     discord: "https://discord.gg/dYxYVPCF8W",
-    youtube: "https://youtube.com/@lowpolystudio",
   },
   footer: {
     text: "โมเดล 3D คุณภาพสูง ปรับแต่งและทดสอบสำหรับ FiveM โดยเฉพาะ พร้อมใช้งานทันที",

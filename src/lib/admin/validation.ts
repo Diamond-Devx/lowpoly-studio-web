@@ -109,11 +109,6 @@ export const siteSettingsFormSchema = z.object({
     .max(6),
   social: z.object({
     discord: z.string().trim().url("กรุณาใส่ลิงก์ Discord ที่ถูกต้อง"),
-    youtube: z
-      .string()
-      .trim()
-      .refine((v) => v === "" || v.startsWith("https://") || v.startsWith("http://"), "ลิงก์ YouTube ไม่ถูกต้อง")
-      .optional(),
   }),
   footer: z.object({
     tagline: z.string().trim().min(1).max(300),

@@ -99,8 +99,6 @@ export async function getSiteSettings(): Promise<SiteSettings> {
       },
       stats: resolvedStats,
       social: {
-        ...mockSiteSettings.social,
-        ...(social || {}),
         discord: resolvedDiscord,
       },
       footer: {

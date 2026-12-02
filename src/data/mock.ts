@@ -255,7 +255,6 @@ export const mockSiteSettings: SiteSettings = {
   ],
   social: {
     discord: "https://discord.gg/dYxYVPCF8W",
-    youtube: "https://youtube.com/@lowpolystudio",
   },
   footer: {
     tagline: "โมเดล 3D คุณภาพสูง ปรับแต่งและทดสอบสำหรับ FiveM โดยเฉพาะ พร้อมใช้งานทันที",

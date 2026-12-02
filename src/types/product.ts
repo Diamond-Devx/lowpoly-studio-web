@@ -77,7 +77,6 @@ export interface SiteSettings {
   stats: StatItem[];
   social: {
     discord: string;
-    youtube?: string;
   };
   footer: {
     tagline: string;

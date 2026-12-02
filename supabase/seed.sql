@@ -86,8 +86,7 @@ insert into public.site_settings (key, value) values
 (
   'social',
   '{
-    "discord": "https://discord.gg/dYxYVPCF8W",
-    "youtube": "https://youtube.com/@lowpolystudio"
+    "discord": "https://discord.gg/dYxYVPCF8W"
   }'::jsonb
 ),
 (

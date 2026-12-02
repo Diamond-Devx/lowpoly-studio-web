@@ -34,7 +34,12 @@ export function SiteSettingsManager({ initialSettings }: { initialSettings: Site
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     startTransition(async () => {
-      const res = await saveSiteSettingsAction(settings);
+      const res = await saveSiteSettingsAction({
+        ...settings,
+        social: {
+          discord: settings.social.discord,
+        },
+      });
       if (!res.ok) {
         showToast(res.message || "บันทึกการตั้งค่าไม่สำเร็จ", "error");
         return;
@@ -49,7 +54,7 @@ export function SiteSettingsManager({ initialSettings }: { initialSettings: Site
         <div>
           <h1 className="text-2xl sm:text-3xl font-extrabold text-text">แก้ไขเนื้อหาหน้าแรก</h1>
           <p className="text-sm text-text-muted mt-1">
-            ปรับข้อความ Hero, ตัวเลขสถิติ, ลิงก์ Discord/YouTube และข้อความ Footer — อัปเดตบนเว็บจริงทันทีหลังบันทึก
+            ปรับข้อความ Hero, ตัวเลขสถิติ, ลิงก์ Discord และข้อความ Footer — อัปเดตบนเว็บจริงทันทีหลังบันทึก
           </p>
         </div>
         <div className="flex items-center gap-2.5 self-start sm:self-auto">
@@ -241,21 +246,6 @@ export function SiteSettingsManager({ initialSettings }: { initialSettings: Site
                   social: { ...prev.social, discord: e.target.value },
                 }))
               }
-              className="w-full h-10 rounded-xl bg-surface-2 border border-border px-3 text-sm font-mono text-text focus:outline-none focus:border-accent"
-            />
-          </div>
-          <div>
-            <label className="block text-xs text-text-muted mb-1">YouTube URL (ไม่บังคับ)</label>
-            <input
-              type="url"
-              value={settings.social.youtube || ""}
-              onChange={(e) =>
-                setSettings((prev) => ({
-                  ...prev,
-                  social: { ...prev.social, youtube: e.target.value },
-                }))
-              }
-              placeholder="https://youtube.com/@..."
               className="w-full h-10 rounded-xl bg-surface-2 border border-border px-3 text-sm font-mono text-text focus:outline-none focus:border-accent"
             />
           </div>

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
-import { Disc as DiscordIcon, Youtube, ArrowUpRight } from "lucide-react";
+import { Disc as DiscordIcon, ArrowUpRight } from "lucide-react";
 import { siteConfig } from "@/config/site";
 import { useDiscordModal } from "@/context/DiscordModalContext";
 import { useLanguage } from "@/context/LanguageContext";
@@ -20,7 +20,6 @@ export function Footer({ settings }: { settings?: SiteSettings } = {}) {
       ? t.footer.defaultTagline
       : rawFooterText;
   const footerCopyright = settings?.footer.copyright || siteConfig.footer.copyright;
-  const youtubeUrl = settings ? settings.social.youtube : siteConfig.social.youtube;
 
   if (pathname.startsWith("/admin")) {
     return null;
@@ -66,17 +65,6 @@ export function Footer({ settings }: { settings?: SiteSettings } = {}) {
               >
                 <DiscordIcon className="w-5 h-5" />
               </button>
-              {youtubeUrl && (
-                <a
-                  href={youtubeUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="w-10 h-10 rounded-xl bg-surface-2 border border-border flex items-center justify-center text-text-muted hover:text-accent hover:border-accent/40 transition-colors"
-                  aria-label="YouTube"
-                >
-                  <Youtube className="w-5 h-5" />
-                </a>
-              )}
             </div>
           </div>
 
