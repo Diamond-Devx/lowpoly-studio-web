@@ -2,7 +2,7 @@
 
 A dark-themed, high-performance 3D storefront and Admin CMS built for showcasing FiveM 3D fashion props and lowpoly assets with real-time interactive WebGL previews, dual-image (`01` / `G01`) hover crossfades, multi-language support (TH / EN / RU), and Discord OAuth2 visitor login.
 
-- **Live Demo:** [https://lowpoly-studio.lowpoly-studio.workers.dev/](https://lowpoly-studio.lowpoly-studio.workers.dev/)
+- **Live :** [https://lowpoly-studio.lowpoly-studio.workers.dev/](https://lowpoly-studio.lowpoly-studio.workers.dev/)
 - **QA Documentation (Test Cases, Bug Report & Retest):** [Test Cases - WebFMbyDiamond](https://docs.google.com/spreadsheets/d/1NhbWDwFJIh0IkQVVkFldY7I2vt3zqJ2JSEyshtS5jOQ/edit?usp=sharing)
 
 ---
