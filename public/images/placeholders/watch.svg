@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" width="100%" height="100%">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="50%" r="70%">
+      <stop offset="0%" stop-color="#142442"/>
+      <stop offset="60%" stop-color="#0b1220"/>
+      <stop offset="100%" stop-color="#05080f"/>
+    </radialGradient>
+    <radialGradient id="glow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#3b9eff" stop-opacity="0.4"/>
+      <stop offset="100%" stop-color="#3b9eff" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="600" height="600" fill="url(#bg)"/>
+  <circle cx="300" cy="300" r="220" fill="url(#glow)"/>
+  <!-- Watch -->
+  <g transform="translate(300, 290)">
+    <!-- Bracelet / Strap -->
+    <rect x="-45" y="-170" width="90" height="340" rx="8" fill="#1e293b" stroke="#334155" stroke-width="2"/>
+    <line x1="-45" y1="-120" x2="45" y2="-120" stroke="#0f172a" stroke-width="4"/>
+    <line x1="-45" y1="-70" x2="45" y2="-70" stroke="#0f172a" stroke-width="4"/>
+    <line x1="-45" y1="70" x2="45" y2="70" stroke="#0f172a" stroke-width="4"/>
+    <line x1="-45" y1="120" x2="45" y2="120" stroke="#0f172a" stroke-width="4"/>
+    <!-- Outer Case -->
+    <circle cx="0" cy="0" r="105" fill="#0f172a" stroke="#3b9eff" stroke-width="4"/>
+    <!-- Diamond Bezel (Circles representing diamonds) -->
+    <g fill="#ffffff" filter="drop-shadow(0 0 3px #fff)">
+      <circle cx="0" cy="-94" r="4"/><circle cx="47" cy="-81" r="4"/><circle cx="81" cy="-47" r="4"/>
+      <circle cx="94" cy="0" r="4"/><circle cx="81" cy="47" r="4"/><circle cx="47" cy="81" r="4"/>
+      <circle cx="0" cy="94" r="4"/><circle cx="-47" cy="81" r="4"/><circle cx="-81" cy="47" r="4"/>
+      <circle cx="-94" cy="0" r="4"/><circle cx="-81" cy="-47" r="4"/><circle cx="-47" cy="-81" r="4"/>
+    </g>
+    <!-- Dial -->
+    <circle cx="0" cy="0" r="82" fill="#05080f" stroke="#1e293b" stroke-width="2"/>
+    <!-- Sub-dials -->
+    <circle cx="-25" cy="-10" r="18" fill="none" stroke="#3b9eff" stroke-width="1.5" opacity="0.6"/>
+    <circle cx="25" cy="-10" r="18" fill="none" stroke="#3b9eff" stroke-width="1.5" opacity="0.6"/>
+    <circle cx="0" cy="28" r="18" fill="none" stroke="#3b9eff" stroke-width="1.5" opacity="0.6"/>
+    <!-- Hands -->
+    <line x1="0" y1="0" x2="0" y2="-50" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>
+    <line x1="0" y1="0" x2="35" y2="15" stroke="#3b9eff" stroke-width="2" stroke-linecap="round"/>
+    <circle cx="0" cy="0" r="5" fill="#3b9eff"/>
+  </g>
+  <text x="300" y="520" text-anchor="middle" fill="#8b9bb4" font-family="sans-serif" font-size="16" letter-spacing="4" font-weight="600">DIAMOND BEZEL CHRONO</text>
+</svg>

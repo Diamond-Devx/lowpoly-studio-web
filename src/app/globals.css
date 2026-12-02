@@ -1,0 +1,135 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg: #05080f;
+  --bg-rgb: 5 8 15;
+  --surface: #0b1220;
+  --surface-rgb: 11 18 32;
+  --surface-2: #101a2e;
+  --surface-2-rgb: 16 26 46;
+  --border: rgba(255, 255, 255, 0.08);
+  --border-rgb: 255 255 255;
+  --accent: #3b9eff;
+  --accent-rgb: 59 158 255;
+  --accent-glow: rgba(59, 158, 255, 0.35);
+  --accent-glow-subtle: rgba(59, 158, 255, 0.12);
+  --text: #ffffff;
+  --text-rgb: 255 255 255;
+  --text-muted: #8b9bb4;
+  --text-muted-rgb: 139 155 180;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  color-scheme: dark;
+}
+
+body {
+  background-color: var(--bg);
+  color: var(--text);
+  font-family: var(--font-prompt), var(--font-rubik), sans-serif;
+  overflow-x: hidden;
+  min-height: 100vh;
+  position: relative;
+}
+
+/* Background grid overlay */
+.bg-grid-overlay {
+  background-size: 48px 48px;
+  background-image: 
+    linear-gradient(to right, rgba(255, 255, 255, 0.02) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.02) 1px, transparent 1px);
+}
+
+/* 3D Viewer Pedestal Glow */
+.pedestal-glow {
+  background: radial-gradient(ellipse at center, var(--accent-glow) 0%, rgba(59, 158, 255, 0.08) 50%, transparent 75%);
+  filter: blur(12px);
+}
+
+.pedestal-ring {
+  box-shadow: 0 0 25px var(--accent-glow), inset 0 0 15px var(--accent-glow);
+}
+
+/* Zero-blur GPU-friendly ambient radial glow (replaces heavy filter: blur-[100px+]) */
+.ambient-glow {
+  background: radial-gradient(
+    ellipse at center,
+    rgba(59, 158, 255, 0.22) 0%,
+    rgba(59, 158, 255, 0.08) 40%,
+    transparent 72%
+  );
+}
+
+.ambient-glow-soft {
+  background: radial-gradient(
+    ellipse at center,
+    rgba(59, 158, 255, 0.14) 0%,
+    rgba(59, 158, 255, 0.04) 45%,
+    transparent 72%
+  );
+}
+
+/* Glass Card styling (optimized blur for smooth 60fps scrolling) */
+.glass-card {
+  background: rgba(11, 18, 32, 0.82);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid var(--border);
+  box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+.glass-card-hover {
+  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.glass-card-hover:hover {
+  border-color: rgba(59, 158, 255, 0.4);
+  box-shadow: 0 15px 40px -10px rgba(59, 158, 255, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  transform: translateY(-4px);
+}
+
+/* Diagonal Ribbon */
+.ribbon-wrapper {
+  overflow: hidden;
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 90px;
+  height: 90px;
+  pointer-events: none;
+}
+
+.ribbon {
+  font-size: 11px;
+  font-weight: 700;
+  text-align: center;
+  transform: rotate(45deg);
+  position: relative;
+  padding: 4px 0;
+  top: 18px;
+  right: -24px;
+  width: 120px;
+  background: linear-gradient(135deg, var(--accent) 0%, #1e6acc 100%);
+  color: #ffffff;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.4);
+  letter-spacing: 0.05em;
+}
+
+/* Reduced motion accessibility */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

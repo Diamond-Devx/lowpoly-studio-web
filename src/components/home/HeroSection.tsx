@@ -1,0 +1,131 @@
+"use client";
+
+import Link from "next/link";
+import { ArrowRight, Disc as DiscordIcon, Sparkles } from "lucide-react";
+import { Button } from "@/components/ui/Button";
+import { StatCounter } from "@/components/ui/StatCounter";
+import { ScrollReveal } from "@/components/ui/ScrollReveal";
+import { Hero3DViewer } from "./Hero3DViewer";
+import { Product, SiteSettings } from "@/types/product";
+import { useDiscordModal } from "@/context/DiscordModalContext";
+import { useLanguage } from "@/context/LanguageContext";
+import { translations } from "@/lib/i18n/translations";
+
+interface HeroSectionProps {
+  settings: SiteSettings;
+  featuredProduct: Product | null;
+}
+
+export function HeroSection({ settings, featuredProduct }: HeroSectionProps) {
+  const { hero, stats } = settings;
+  const { openDiscordModal } = useDiscordModal();
+  const { locale, t, translateStatLabel } = useLanguage();
+
+  const subtitle =
+    locale !== "th" && hero.subtitle === translations.th.hero.defaultSubtitle
+      ? t.hero.defaultSubtitle
+      : hero.subtitle;
+  const ctaButtonText =
+    locale !== "th" && hero.ctaButtonText === translations.th.hero.defaultCtaButton
+      ? t.hero.defaultCtaButton
+      : hero.ctaButtonText;
+  const discordButtonText =
+    locale !== "th" && hero.discordButtonText === translations.th.hero.defaultDiscordButton
+      ? t.hero.defaultDiscordButton
+      : hero.discordButtonText;
+
+  return (
+    <section className="relative pt-32 pb-20 md:pt-40 md:pb-28 overflow-hidden">
+      {/* Radial glow background behind hero (zero-blur GPU friendly) */}
+      <div className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[900px] h-[640px] ambient-glow pointer-events-none -z-10" />
+
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-8 items-center">
+          {/* Left Text Column */}
+          <div className="lg:col-span-7 flex flex-col items-center lg:items-start text-center lg:text-left">
+            {/* Tagline Badge */}
+            <ScrollReveal delay={0.1}>
+              <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-surface-2/90 border border-border text-xs text-text mb-6 shadow-card">
+                <span className="flex h-2 w-2 rounded-full bg-accent animate-pulse" />
+                <span className="font-semibold tracking-wider uppercase text-text-muted">
+                  {hero.badgeText || hero.titlePrefix}
+                </span>
+                <span className="text-border">|</span>
+                <span className="text-accent flex items-center gap-1 font-medium">
+                  <Sparkles className="w-3.5 h-3.5" /> {t.hero.highPerformance}
+                </span>
+              </div>
+            </ScrollReveal>
+
+            {/* Huge Title with Accent-colored brand word */}
+            <ScrollReveal delay={0.2}>
+              <h1 className="text-4xl sm:text-5xl lg:text-6xl xl:text-7xl font-extrabold tracking-tight text-text leading-[1.1] uppercase">
+                <span>{hero.titlePrefix} </span>
+                <span className="text-accent relative inline-block drop-shadow-[0_0_35px_var(--accent-glow)]">
+                  {hero.brandWord}
+                </span>{" "}
+                <br className="hidden sm:inline" />
+                <span>{hero.titleSuffix}</span>
+              </h1>
+            </ScrollReveal>
+
+            {/* Localized Subtitle */}
+            <ScrollReveal delay={0.3}>
+              <p className="mt-6 text-base sm:text-lg text-text-muted max-w-2xl leading-relaxed">
+                {subtitle}
+              </p>
+            </ScrollReveal>
+
+            {/* Action Buttons: "Browse products" pill button + Discord modal button */}
+            <ScrollReveal delay={0.4}>
+              <div className="mt-8 flex flex-wrap items-center justify-center lg:justify-start gap-4">
+                <Link href="/products">
+                  <Button size="lg" variant="primary" className="shadow-glow-lg font-semibold">
+                    <span>{ctaButtonText}</span>
+                    <ArrowRight className="w-5 h-5 ml-1 transition-transform group-hover:translate-x-1" />
+                  </Button>
+                </Link>
+
+                <Button
+                  size="lg"
+                  variant="secondary"
+                  className="gap-2.5"
+                  onClick={openDiscordModal}
+                >
+                  <DiscordIcon className="w-5 h-5 text-accent" />
+                  <span>{discordButtonText}</span>
+                </Button>
+              </div>
+            </ScrollReveal>
+          </div>
+
+          {/* Right Column: Floating 3D Showcase */}
+          <div className="lg:col-span-5 w-full flex justify-center">
+            <ScrollReveal delay={0.3} duration={0.8} yOffset={30} className="w-full">
+              <Hero3DViewer
+                modelUrl={featuredProduct?.model_url || "/models/sample-prop.glb"}
+                productName={featuredProduct?.name || "Lowpoly Studio 3D Showcase"}
+                posterUrl={featuredProduct?.thumbnail_url}
+              />
+            </ScrollReveal>
+          </div>
+        </div>
+
+        {/* 4 Animated Stat Counters */}
+        <ScrollReveal delay={0.5} yOffset={20}>
+          <div className="mt-20 pt-10 border-t border-border grid grid-cols-2 md:grid-cols-4 gap-8 lg:gap-12">
+            {stats.map((stat) => (
+              <StatCounter
+                key={stat.id}
+                value={stat.value}
+                label={translateStatLabel(stat.id, stat.label)}
+                prefix={stat.prefix}
+                suffix={stat.suffix}
+              />
+            ))}
+          </div>
+        </ScrollReveal>
+      </div>
+    </section>
+  );
+}

@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" width="100%" height="100%">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="50%" r="70%">
+      <stop offset="0%" stop-color="#142442"/>
+      <stop offset="60%" stop-color="#0b1220"/>
+      <stop offset="100%" stop-color="#05080f"/>
+    </radialGradient>
+    <radialGradient id="neonGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.5"/>
+      <stop offset="100%" stop-color="#38bdf8" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="600" height="600" fill="url(#bg)"/>
+  <circle cx="300" cy="300" r="220" fill="url(#neonGlow)"/>
+  <!-- Mask Outer Shell -->
+  <g transform="translate(300, 290)">
+    <path d="M -110,-90 L 110,-90 L 140,0 L 90,110 L 0,150 L -90,110 L -140,0 Z" fill="#0f172a" stroke="#3b9eff" stroke-width="4"/>
+    <!-- Facets -->
+    <path d="M 0,-90 L 0,150" stroke="#3b9eff" stroke-width="2" opacity="0.4"/>
+    <path d="M -110,-90 L 0,-20 L 110,-90" stroke="#3b9eff" stroke-width="3" fill="none"/>
+    <polygon points="-70,20 70,20 40,80 -40,80" fill="#1e293b" stroke="#38bdf8" stroke-width="2"/>
+    <!-- LED Glow Visor -->
+    <path d="M -80,-30 L 80,-30 L 60,0 L -60,0 Z" fill="#00f2fe" opacity="0.9" filter="drop-shadow(0 0 12px #38bdf8)"/>
+    <!-- Vent lines -->
+    <line x1="-30" y1="40" x2="30" y2="40" stroke="#38bdf8" stroke-width="3"/>
+    <line x1="-25" y1="52" x2="25" y2="52" stroke="#38bdf8" stroke-width="3"/>
+    <line x1="-20" y1="64" x2="20" y2="64" stroke="#38bdf8" stroke-width="3"/>
+  </g>
+  <text x="300" y="520" text-anchor="middle" fill="#8b9bb4" font-family="sans-serif" font-size="16" letter-spacing="4" font-weight="600">CYBERPUNK TACTICAL MASK</text>
+</svg>

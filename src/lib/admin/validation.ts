@@ -1,0 +1,124 @@
+import { z } from "zod";
+
+export function slugify(input: string): string {
+  return input
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9\s-]/g, "")
+    .replace(/\s+/g, "-")
+    .replace(/-+/g, "-")
+    .replace(/^-|-$/g, "");
+}
+
+const urlOrPathSchema = z
+  .string()
+  .trim()
+  .refine(
+    (val) => val === "" || val.startsWith("/") || val.startsWith("https://") || val.startsWith("http://"),
+    "ต้องเป็น URL (https://...) หรือ path ที่ขึ้นต้นด้วย /"
+  );
+
+export const productImageInputSchema = z.object({
+  url: urlOrPathSchema.refine((v) => v.length > 0, "กรุณาระบุ URL รูปภาพ"),
+  kind: z.enum(["standalone", "group", "gallery"]).default("gallery"),
+  label: z.string().trim().max(80).optional(),
+  sort_order: z.number().int().min(0).default(0),
+});
+
+export const productFormSchema = z.object({
+  id: z.string().uuid().optional().or(z.literal("")),
+  name: z.string().trim().min(2, "ชื่อสินค้าต้องยาวอย่างน้อย 2 ตัวอักษร").max(120),
+  slug: z
+    .string()
+    .trim()
+    .min(2, "Slug ต้องยาวอย่างน้อย 2 ตัวอักษร")
+    .max(120)
+    .regex(/^[a-z0-9-]+$/, "Slug ใช้ได้เฉพาะ a-z, 0-9 และขีดกลาง (-)"),
+  description: z.string().trim().max(3000).default(""),
+  category_id: z.string().uuid().optional().nullable().or(z.literal("")),
+  ped_gender: z.enum(["male", "female", "both"]).default("both"),
+  item_type: z.enum(["prop", "drawable"]).default("prop"),
+  polycount: z.number().int().min(0).max(5000000).nullable().optional(),
+  texture_count: z.number().int().min(0).max(500).nullable().optional(),
+  price: z.number().min(0).max(10000000).nullable().optional(),
+  badge: z.string().trim().max(24).optional().nullable(),
+  model_url: urlOrPathSchema.optional().nullable(),
+  thumbnail_url: urlOrPathSchema.refine((v) => v.length > 0, "กรุณาอัปโหลดรูปเดี่ยว (01)"),
+  group_image_url: urlOrPathSchema.optional().nullable(),
+  images: z.array(productImageInputSchema).default([]),
+  tags: z.array(z.string().trim().min(1).max(40)).max(20).default([]),
+  is_featured: z.boolean().default(false),
+  is_published: z.boolean().default(true),
+});
+
+export type ProductFormInput = z.infer<typeof productFormSchema>;
+
+export const categoryFormSchema = z.object({
+  id: z.string().uuid().optional().or(z.literal("")),
+  name: z.string().trim().min(1, "กรุณาระบุชื่อหมวดหมู่").max(80),
+  slug: z
+    .string()
+    .trim()
+    .min(1, "กรุณาระบุ slug")
+    .max(80)
+    .regex(/^[a-z0-9-]+$/, "Slug ใช้ได้เฉพาะ a-z, 0-9 และขีดกลาง (-)"),
+  sort_order: z.number().int().min(0).default(0),
+});
+
+export type CategoryFormInput = z.infer<typeof categoryFormSchema>;
+
+export const bundleFormSchema = z.object({
+  id: z.string().uuid().optional().or(z.literal("")),
+  name: z.string().trim().min(2, "กรุณาระบุชื่อชุดสินค้า").max(120),
+  slug: z
+    .string()
+    .trim()
+    .min(2, "กรุณาระบุ slug")
+    .max(120)
+    .regex(/^[a-z0-9-]+$/, "Slug ใช้ได้เฉพาะ a-z, 0-9 และขีดกลาง (-)"),
+  description: z.string().trim().max(2000).default(""),
+  cover_url: urlOrPathSchema.optional().nullable(),
+  price: z.number().min(0).max(10000000).nullable().optional(),
+  is_published: z.boolean().default(true),
+  product_ids: z.array(z.string().uuid()).default([]),
+});
+
+export type BundleFormInput = z.infer<typeof bundleFormSchema>;
+
+export const siteSettingsFormSchema = z.object({
+  hero: z.object({
+    badgeText: z.string().trim().max(60).optional(),
+    titlePrefix: z.string().trim().min(1).max(60),
+    brandWord: z.string().trim().min(1).max(60),
+    titleSuffix: z.string().trim().min(1).max(80),
+    subtitle: z.string().trim().min(1).max(400),
+    ctaButtonText: z.string().trim().min(1).max(60),
+    discordButtonText: z.string().trim().min(1).max(60),
+  }),
+  stats: z
+    .array(
+      z.object({
+        id: z.string().min(1),
+        label: z.string().trim().min(1).max(60),
+        value: z.number().min(0).max(9999999),
+        prefix: z.string().max(10).optional(),
+        suffix: z.string().max(10).optional(),
+      })
+    )
+    .min(1)
+    .max(6),
+  social: z.object({
+    discord: z.string().trim().url("กรุณาใส่ลิงก์ Discord ที่ถูกต้อง"),
+    youtube: z
+      .string()
+      .trim()
+      .refine((v) => v === "" || v.startsWith("https://") || v.startsWith("http://"), "ลิงก์ YouTube ไม่ถูกต้อง")
+      .optional(),
+  }),
+  footer: z.object({
+    tagline: z.string().trim().min(1).max(300),
+    copyright: z.string().trim().min(1).max(150),
+  }),
+});
+
+export type SiteSettingsFormInput = z.infer<typeof siteSettingsFormSchema>;

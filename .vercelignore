@@ -1,0 +1,4 @@
+raw-models
+.env.local
+.next
+node_modules
