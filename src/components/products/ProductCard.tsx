@@ -3,13 +3,15 @@
 import Image from "next/image";
 import Link from "next/link";
 import { motion, useReducedMotion } from "framer-motion";
-import { Box, Images } from "lucide-react";
+import { Box, Images, Pencil } from "lucide-react";
 import { Watermark } from "@/components/ui/Watermark";
 import { Product } from "@/types/product";
 import { getProductMedia } from "@/lib/product-images";
 import { shouldShowPedGender } from "@/lib/product-category";
 import { cn } from "@/lib/utils";
 import { useLanguage } from "@/context/LanguageContext";
+import { useAuth } from "@/context/AuthContext";
+import { useAdminEdit } from "@/context/AdminEditContext";
 
 interface ProductCardProps {
   product: Product;
@@ -29,6 +31,8 @@ export function ProductCard({
   className,
 }: ProductCardProps) {
   const prefersReducedMotion = useReducedMotion();
+  const { editMode } = useAuth();
+  const { openEditProduct } = useAdminEdit();
   const {
     t,
     formatGender,
@@ -57,8 +61,22 @@ export function ProductCard({
       exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.96 }}
       transition={{ duration: prefersReducedMotion ? 0.01 : 0.32, ease: [0.16, 1, 0.3, 1] }}
       whileHover={prefersReducedMotion ? undefined : { y: -6 }}
-      className={cn("h-full", className)}
+      className={cn("h-full relative", className)}
     >
+      {editMode && (
+        <button
+          type="button"
+          onClick={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            openEditProduct(product);
+          }}
+          className="absolute top-3 right-3 z-30 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-accent hover:bg-accent-hover text-white text-xs font-semibold shadow-glow border border-white/20 transition-transform hover:scale-105"
+        >
+          <Pencil className="w-3.5 h-3.5" />
+          <span>แก้ไข</span>
+        </button>
+      )}
       <Link
         href={`/products/${product.slug}`}
         onClick={handleClick}

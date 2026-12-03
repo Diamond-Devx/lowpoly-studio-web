@@ -1,5 +1,17 @@
 # Changelog
 
+## [v1.1.2] - 2026-12-04
+### Added
+- **ระบบเทียบตัวละคร FiveM แบบ 3D (FiveM Character Comparison Viewer)**:
+  - นำเข้าโมเดลตัวละคร FiveM ตัวจริง (`public/models/fivem-ped.glb` ขนาด 322 KB, 12,590 triangles) พร้อมคาลิเบรตจุดยึดกระดูก GTA V จริงทั้ง 11 ตำแหน่ง (`SKEL_Head`, `SKEL_Neck_1`, `SKEL_R_Clavicle`, `SKEL_L_Clavicle`, `SKEL_Spine3`, `SKEL_R_Hand`, `SKEL_L_Hand`, `SKEL_Pelvis` และเทียบข้างตัว 1:1)
+  - รองรับสลับสัดส่วนชาย/หญิง (`1.82m` / `1.73m`), โหมด Hologram (X-Ray เช็กการจม/ทะลุ), สไลเดอร์ปรับขนาด/ตำแหน่ง/มุมหมุน และคัดลอกโค้ด Lua `AttachEntityToEntity`
+  - เชื่อมต่อใช้งานได้จากหน้าแรก (Hero 3D), Quick-View Modal, หน้ารายละเอียดสินค้า และหน้าแก้ไขสินค้าของแอดมิน
+- **โหมดแก้ไขสำหรับแอดมิน & ระบบยืนยันตัวตนหลังบ้านผ่าน Discord Allowlist**:
+  - รองรับเข้าสู่ระบบหลังบ้าน (`/admin/login`) ผ่าน Discord OAuth พร้อมตรวจสอบสิทธิ์จาก Environment Secrets ฝั่งเซิร์ฟเวอร์ (Edge Middleware + Server Actions + Admin API Routes)
+  - เพิ่ม **Storefront Admin Edit Mode** (สวิตช์เปิดโหมดแก้ไขใน Navbar, Floating Admin Dock และปุ่มแก้ไขสินค้า/เพิ่มสินค้า/แก้ไขหน้าแรกจากหน้าเว็บจริง)
+  - เพิ่มระบบออก Signed Upload URL ฝั่งเซิร์ฟเวอร์ (`/api/admin/upload-url`, `/api/admin/storage-delete`) สำหรับอัปโหลดไฟล์ `.glb` (สูงสุด 50 MB) และรูปภาพ WebP เข้า Supabase Storage
+- เพิ่มชุดทดสอบอัตโนมัติ (`scripts/autotest.js`) และรายงานผลการทดสอบ (`AUTOTEST_REPORT.md`)
+
 ## [v1.1.1] - 2026-12-03
 ### Removed
 - นำปุ่มและลิงก์ YouTube ออกจากส่วนท้ายเว็บไซต์ (Footer) เนื่องจากไม่ใช่ช่องทางของร้าน

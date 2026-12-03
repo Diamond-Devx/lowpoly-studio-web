@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import Image from "next/image";
+import dynamic from "next/dynamic";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import {
   ChevronRight,
@@ -25,6 +26,8 @@ import {
   PackageCheck,
   Terminal,
   HelpCircle,
+  UserCheck,
+  Pencil,
 } from "lucide-react";
 import { Product } from "@/types/product";
 import { Product3DViewer } from "@/components/products/Product3DViewer";
@@ -33,9 +36,19 @@ import { Button } from "@/components/ui/Button";
 import { Watermark } from "@/components/ui/Watermark";
 import { useDiscordModal } from "@/context/DiscordModalContext";
 import { useLanguage } from "@/context/LanguageContext";
+import { useAuth } from "@/context/AuthContext";
+import { useAdminEdit } from "@/context/AdminEditContext";
 import { getProductMedia } from "@/lib/product-images";
 import { shouldShowPedGender } from "@/lib/product-category";
 import { cn } from "@/lib/utils";
+
+const FiveMPedPreviewViewer = dynamic(
+  () =>
+    import("@/components/products/FiveMPedPreviewViewer").then(
+      (mod) => mod.FiveMPedPreviewViewer
+    ),
+  { ssr: false }
+);
 
 function formatFileSize(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
@@ -55,6 +68,8 @@ export function ProductDetailClient({
 }: ProductDetailClientProps) {
   const prefersReducedMotion = useReducedMotion();
   const { openDiscordModal } = useDiscordModal();
+  const { editMode } = useAuth();
+  const { openEditProduct } = useAdminEdit();
   const {
     t,
     formatGender,
@@ -65,7 +80,7 @@ export function ProductDetailClient({
   } = useLanguage();
   const { standaloneUrl, galleryImages } = getProductMedia(product);
   const showPedGender = shouldShowPedGender(product);
-  const [viewMode, setViewMode] = useState<"3d" | "image">("3d");
+  const [viewMode, setViewMode] = useState<"3d" | "ped" | "image">("3d");
   const [selectedImageId, setSelectedImageId] = useState<string>(galleryImages[0]?.id || "thumb");
   const [imageLoaded, setImageLoaded] = useState(false);
   const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
@@ -217,6 +232,16 @@ export function ProductDetailClient({
                 className="h-full"
                 showAnglePresets
               />
+            ) : viewMode === "ped" ? (
+              <FiveMPedPreviewViewer
+                modelUrl={product.model_url}
+                productName={product.name}
+                productSlug={product.slug}
+                productTags={product.tags}
+                categorySlug={product.category?.slug}
+                defaultGender={product.ped_gender}
+                className="h-full"
+              />
             ) : (
               <div
                 className="relative w-full h-full rounded-card-lg bg-surface-2/70 border border-border overflow-hidden select-none [-webkit-touch-callout:none]"
@@ -280,6 +305,20 @@ export function ProductDetailClient({
               <span>{t.productDetail.model3d}</span>
             </button>
 
+            <button
+              type="button"
+              onClick={() => setViewMode("ped")}
+              className={cn(
+                "shrink-0 h-16 px-4 rounded-2xl border flex items-center gap-2 text-xs font-semibold transition-all",
+                viewMode === "ped"
+                  ? "bg-accent/15 border-accent text-accent shadow-glow"
+                  : "bg-surface/70 border-accent/25 text-text hover:text-accent hover:border-accent/50"
+              )}
+            >
+              <UserCheck className="w-4 h-4 text-accent" />
+              <span>{t.productDetail.compareFiveMPed}</span>
+            </button>
+
             {galleryImages.slice(0, 6).map((img, idx) => {
               const isSelected = viewMode === "image" && selectedImage?.id === img.id;
               const imgLabel = img.label
@@ -319,6 +358,16 @@ export function ProductDetailClient({
 
         {/* Right: Info Panel (3 Highlight Rows + Primary CTA) */}
         <div className="lg:col-span-5 glass-card rounded-card-lg p-6 sm:p-8 flex flex-col gap-6">
+          {editMode && (
+            <button
+              type="button"
+              onClick={() => openEditProduct(product)}
+              className="w-full py-2.5 px-4 rounded-2xl bg-accent/15 hover:bg-accent/25 border border-accent/45 text-accent text-xs font-semibold flex items-center justify-center gap-2 shadow-glow transition-colors"
+            >
+              <Pencil className="w-4 h-4" />
+              <span>แก้ไขสินค้านี้ (ราคา / รูป / โมเดล 3D / รายละเอียด)</span>
+            </button>
+          )}
           {/* Header Badges & Title */}
           <div>
             <div className="flex flex-wrap items-center gap-2 mb-3">

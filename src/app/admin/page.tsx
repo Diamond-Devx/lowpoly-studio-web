@@ -33,7 +33,13 @@ export default async function AdminDashboardPage() {
   ];
 
   return (
-    <AdminShell adminEmail={session.email}>
+    <AdminShell
+      adminEmail={session.email}
+      adminDisplayName={session.displayName}
+      adminAvatarUrl={session.avatarUrl}
+      adminDiscordId={session.discordId}
+      canWrite={session.canWrite}
+    >
       <div className="flex flex-col gap-8">
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">

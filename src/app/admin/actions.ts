@@ -1,7 +1,9 @@
 "use server";
 
+import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
-import { requireAdmin } from "@/lib/supabase/server";
+import { requireAdmin, requireWritableAdmin } from "@/lib/supabase/server";
+import { SESSION_COOKIE_NAME } from "@/lib/auth/discord";
 import {
   BundleFormInput,
   CategoryFormInput,
@@ -17,6 +19,18 @@ export interface ActionResult<T = undefined> {
   ok: boolean;
   message?: string;
   data?: T;
+}
+
+function getActionErrorMessage(err: unknown, fallback: string): string {
+  if (err instanceof Error) {
+    if (err.message === "UNAUTHORIZED_ADMIN") {
+      return "ไม่มีสิทธิ์เข้าถึง กรุณาเข้าสู่ระบบแอดมินผ่าน Discord ใหม่อีกครั้ง";
+    }
+    if (err.message === "MISSING_SERVICE_ROLE_KEY") {
+      return "ยังไม่ได้ตั้งค่า SUPABASE_SERVICE_ROLE_KEY ในไฟล์ .env.local / Environment ของโฮสต์ (จำเป็นสำหรับบันทึกข้อมูลเมื่อเข้าสู่ระบบผ่าน Discord)";
+    }
+  }
+  return fallback;
 }
 
 function revalidatePublicSite(extraPaths: string[] = []) {
@@ -36,8 +50,18 @@ function revalidatePublicSite(extraPaths: string[] = []) {
 
 export async function logoutAdminAction(): Promise<ActionResult> {
   try {
-    const { supabase } = await requireAdmin();
-    await supabase.auth.signOut();
+    const session = await requireAdmin();
+    if (session.authType === "supabase" && session.supabase) {
+      await session.supabase.auth.signOut();
+    }
+    const cookieStore = cookies();
+    cookieStore.set(SESSION_COOKIE_NAME, "", {
+      httpOnly: true,
+      sameSite: "lax",
+      secure: process.env.NODE_ENV === "production",
+      path: "/",
+      maxAge: 0,
+    });
     return { ok: true };
   } catch {
     return { ok: false, message: "ไม่สามารถออกจากระบบได้" };
@@ -48,12 +72,17 @@ export async function logoutAdminAction(): Promise<ActionResult> {
 // PRODUCTS CRUD
 // ============================================================================
 
-export async function saveProductAction(rawInput: ProductFormInput): Promise<ActionResult<{ id: string }>> {
+export async function saveProductAction(
+  rawInput: ProductFormInput
+): Promise<ActionResult<{ id: string }>> {
   try {
-    const { supabase } = await requireAdmin();
+    const { supabase } = await requireWritableAdmin();
     const parsed = productFormSchema.safeParse(rawInput);
     if (!parsed.success) {
-      return { ok: false, message: parsed.error.issues[0]?.message || "ข้อมูลสินค้าไม่ถูกต้อง" };
+      return {
+        ok: false,
+        message: parsed.error.issues[0]?.message || "ข้อมูลสินค้าไม่ถูกต้อง",
+      };
     }
 
     const input = parsed.data;
@@ -80,11 +109,17 @@ export async function saveProductAction(rawInput: ProductFormInput): Promise<Act
     let productId = input.id || "";
 
     if (isEdit) {
-      const { error } = await supabase.from("products").update(payload).eq("id", productId);
+      const { error } = await supabase
+        .from("products")
+        .update(payload)
+        .eq("id", productId);
       if (error) {
         return {
           ok: false,
-          message: error.code === "23505" ? "Slug นี้ถูกใช้งานแล้ว กรุณาเปลี่ยน Slug" : error.message,
+          message:
+            error.code === "23505"
+              ? "Slug นี้ถูกใช้งานแล้ว กรุณาเปลี่ยน Slug"
+              : error.message,
         };
       }
     } else {
@@ -144,14 +179,14 @@ export async function saveProductAction(rawInput: ProductFormInput): Promise<Act
 
     // Sync tags
     await supabase.from("product_tags").delete().eq("product_id", productId);
-    const uniqueTags = Array.from(new Set(input.tags.map((t) => t.trim()).filter(Boolean)));
+    const uniqueTags = Array.from(
+      new Set(input.tags.map((t) => t.trim()).filter(Boolean))
+    );
     if (uniqueTags.length > 0) {
-      await supabase
-        .from("tags")
-        .upsert(
-          uniqueTags.map((name) => ({ name })),
-          { onConflict: "name" }
-        );
+      await supabase.from("tags").upsert(
+        uniqueTags.map((name) => ({ name })),
+        { onConflict: "name" }
+      );
       const { data: tagRows } = await supabase
         .from("tags")
         .select("id, name")
@@ -170,14 +205,16 @@ export async function saveProductAction(rawInput: ProductFormInput): Promise<Act
     revalidatePublicSite([`/products/${input.slug}`]);
     return {
       ok: true,
-      message: isEdit ? "อัปเดตสินค้าเรียบร้อยแล้ว" : "เพิ่มสินค้าใหม่เรียบร้อยแล้ว",
+      message: isEdit
+        ? "อัปเดตสินค้าเรียบร้อยแล้ว"
+        : "เพิ่มสินค้าใหม่เรียบร้อยแล้ว",
       data: { id: productId },
     };
   } catch (err) {
-    const msg = err instanceof Error && err.message === "UNAUTHORIZED_ADMIN"
-      ? "ไม่มีสิทธิ์เข้าถึง กรุณาเข้าสู่ระบบแอดมินใหม่"
-      : "เกิดข้อผิดพลาดในการบันทึกสินค้า";
-    return { ok: false, message: msg };
+    return {
+      ok: false,
+      message: getActionErrorMessage(err, "เกิดข้อผิดพลาดในการบันทึกสินค้า"),
+    };
   }
 }
 
@@ -188,7 +225,7 @@ export async function toggleProductFlagAction(
   value: boolean
 ): Promise<ActionResult> {
   try {
-    const { supabase } = await requireAdmin();
+    const { supabase } = await requireWritableAdmin();
     const { error } = await supabase
       .from("products")
       .update({ [field]: value })
@@ -198,21 +235,30 @@ export async function toggleProductFlagAction(
 
     revalidatePublicSite([`/products/${slug}`]);
     return { ok: true };
-  } catch {
-    return { ok: false, message: "ไม่มีสิทธิ์เข้าถึงหรือบันทึกไม่สำเร็จ" };
+  } catch (err) {
+    return {
+      ok: false,
+      message: getActionErrorMessage(err, "ไม่มีสิทธิ์เข้าถึงหรือบันทึกไม่สำเร็จ"),
+    };
   }
 }
 
-export async function deleteProductAction(productId: string, slug: string): Promise<ActionResult> {
+export async function deleteProductAction(
+  productId: string,
+  slug: string
+): Promise<ActionResult> {
   try {
-    const { supabase } = await requireAdmin();
+    const { supabase } = await requireWritableAdmin();
     const { error } = await supabase.from("products").delete().eq("id", productId);
     if (error) return { ok: false, message: error.message };
 
     revalidatePublicSite([`/products/${slug}`]);
     return { ok: true, message: "ลบสินค้าเรียบร้อยแล้ว" };
-  } catch {
-    return { ok: false, message: "ไม่สามารถลบสินค้าได้" };
+  } catch (err) {
+    return {
+      ok: false,
+      message: getActionErrorMessage(err, "ไม่สามารถลบสินค้าได้"),
+    };
   }
 }
 
@@ -220,38 +266,65 @@ export async function deleteProductAction(productId: string, slug: string): Prom
 // CATEGORIES CRUD
 // ============================================================================
 
-export async function saveCategoryAction(rawInput: CategoryFormInput): Promise<ActionResult> {
+export async function saveCategoryAction(
+  rawInput: CategoryFormInput
+): Promise<ActionResult> {
   try {
-    const { supabase } = await requireAdmin();
+    const { supabase } = await requireWritableAdmin();
     const parsed = categoryFormSchema.safeParse(rawInput);
     if (!parsed.success) {
-      return { ok: false, message: parsed.error.issues[0]?.message || "ข้อมูลหมวดหมู่ไม่ถูกต้อง" };
+      return {
+        ok: false,
+        message: parsed.error.issues[0]?.message || "ข้อมูลหมวดหมู่ไม่ถูกต้อง",
+      };
     }
     const input = parsed.data;
 
     if (input.id) {
       const { error } = await supabase
         .from("categories")
-        .update({ name: input.name, slug: input.slug, sort_order: input.sort_order })
+        .update({
+          name: input.name,
+          slug: input.slug,
+          sort_order: input.sort_order,
+        })
         .eq("id", input.id);
-      if (error) return { ok: false, message: error.code === "23505" ? "Slug ซ้ำ" : error.message };
+      if (error)
+        return {
+          ok: false,
+          message: error.code === "23505" ? "Slug ซ้ำ" : error.message,
+        };
     } else {
-      const { error } = await supabase
-        .from("categories")
-        .insert({ name: input.name, slug: input.slug, sort_order: input.sort_order });
-      if (error) return { ok: false, message: error.code === "23505" ? "Slug ซ้ำ" : error.message };
+      const { error } = await supabase.from("categories").insert({
+        name: input.name,
+        slug: input.slug,
+        sort_order: input.sort_order,
+      });
+      if (error)
+        return {
+          ok: false,
+          message: error.code === "23505" ? "Slug ซ้ำ" : error.message,
+        };
     }
 
     revalidatePublicSite();
-    return { ok: true, message: input.id ? "อัปเดตหมวดหมู่แล้ว" : "เพิ่มหมวดหมู่ใหม่แล้ว" };
-  } catch {
-    return { ok: false, message: "บันทึกหมวดหมู่ไม่สำเร็จ" };
+    return {
+      ok: true,
+      message: input.id ? "อัปเดตหมวดหมู่แล้ว" : "เพิ่มหมวดหมู่ใหม่แล้ว",
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      message: getActionErrorMessage(err, "บันทึกหมวดหมู่ไม่สำเร็จ"),
+    };
   }
 }
 
-export async function reorderCategoriesAction(orderedIds: string[]): Promise<ActionResult> {
+export async function reorderCategoriesAction(
+  orderedIds: string[]
+): Promise<ActionResult> {
   try {
-    const { supabase } = await requireAdmin();
+    const { supabase } = await requireWritableAdmin();
     for (let i = 0; i < orderedIds.length; i++) {
       await supabase
         .from("categories")
@@ -260,20 +333,26 @@ export async function reorderCategoriesAction(orderedIds: string[]): Promise<Act
     }
     revalidatePublicSite();
     return { ok: true, message: "บันทึกลำดับหมวดหมู่แล้ว" };
-  } catch {
-    return { ok: false, message: "เรียงลำดับหมวดหมู่ไม่สำเร็จ" };
+  } catch (err) {
+    return {
+      ok: false,
+      message: getActionErrorMessage(err, "เรียงลำดับหมวดหมู่ไม่สำเร็จ"),
+    };
   }
 }
 
 export async function deleteCategoryAction(id: string): Promise<ActionResult> {
   try {
-    const { supabase } = await requireAdmin();
+    const { supabase } = await requireWritableAdmin();
     const { error } = await supabase.from("categories").delete().eq("id", id);
     if (error) return { ok: false, message: error.message };
     revalidatePublicSite();
     return { ok: true, message: "ลบหมวดหมู่เรียบร้อยแล้ว" };
-  } catch {
-    return { ok: false, message: "ไม่สามารถลบหมวดหมู่ได้" };
+  } catch (err) {
+    return {
+      ok: false,
+      message: getActionErrorMessage(err, "ไม่สามารถลบหมวดหมู่ได้"),
+    };
   }
 }
 
@@ -281,12 +360,17 @@ export async function deleteCategoryAction(id: string): Promise<ActionResult> {
 // BUNDLES CRUD
 // ============================================================================
 
-export async function saveBundleAction(rawInput: BundleFormInput): Promise<ActionResult> {
+export async function saveBundleAction(
+  rawInput: BundleFormInput
+): Promise<ActionResult> {
   try {
-    const { supabase } = await requireAdmin();
+    const { supabase } = await requireWritableAdmin();
     const parsed = bundleFormSchema.safeParse(rawInput);
     if (!parsed.success) {
-      return { ok: false, message: parsed.error.issues[0]?.message || "ข้อมูลคอลเลกชันไม่ถูกต้อง" };
+      return {
+        ok: false,
+        message: parsed.error.issues[0]?.message || "ข้อมูลคอลเลกชันไม่ถูกต้อง",
+      };
     }
     const input = parsed.data;
     const payload = {
@@ -300,8 +384,15 @@ export async function saveBundleAction(rawInput: BundleFormInput): Promise<Actio
 
     let bundleId = input.id || "";
     if (bundleId) {
-      const { error } = await supabase.from("bundles").update(payload).eq("id", bundleId);
-      if (error) return { ok: false, message: error.code === "23505" ? "Slug ซ้ำ" : error.message };
+      const { error } = await supabase
+        .from("bundles")
+        .update(payload)
+        .eq("id", bundleId);
+      if (error)
+        return {
+          ok: false,
+          message: error.code === "23505" ? "Slug ซ้ำ" : error.message,
+        };
     } else {
       const { data, error } = await supabase
         .from("bundles")
@@ -309,7 +400,13 @@ export async function saveBundleAction(rawInput: BundleFormInput): Promise<Actio
         .select("id")
         .single();
       if (error || !data) {
-        return { ok: false, message: error?.code === "23505" ? "Slug ซ้ำ" : error?.message || "สร้างไม่สำเร็จ" };
+        return {
+          ok: false,
+          message:
+            error?.code === "23505"
+              ? "Slug ซ้ำ"
+              : error?.message || "สร้างไม่สำเร็จ",
+        };
       }
       bundleId = data.id;
     }
@@ -327,21 +424,30 @@ export async function saveBundleAction(rawInput: BundleFormInput): Promise<Actio
     }
 
     revalidatePublicSite();
-    return { ok: true, message: input.id ? "อัปเดตคอลเลกชันแล้ว" : "สร้างคอลเลกชันใหม่แล้ว" };
-  } catch {
-    return { ok: false, message: "บันทึกคอลเลกชันไม่สำเร็จ" };
+    return {
+      ok: true,
+      message: input.id ? "อัปเดตคอลเลกชันแล้ว" : "สร้างคอลเลกชันใหม่แล้ว",
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      message: getActionErrorMessage(err, "บันทึกคอลเลกชันไม่สำเร็จ"),
+    };
   }
 }
 
 export async function deleteBundleAction(id: string): Promise<ActionResult> {
   try {
-    const { supabase } = await requireAdmin();
+    const { supabase } = await requireWritableAdmin();
     const { error } = await supabase.from("bundles").delete().eq("id", id);
     if (error) return { ok: false, message: error.message };
     revalidatePublicSite();
     return { ok: true, message: "ลบคอลเลกชันเรียบร้อยแล้ว" };
-  } catch {
-    return { ok: false, message: "ไม่สามารถลบคอลเลกชันได้" };
+  } catch (err) {
+    return {
+      ok: false,
+      message: getActionErrorMessage(err, "ไม่สามารถลบคอลเลกชันได้"),
+    };
   }
 }
 
@@ -349,12 +455,17 @@ export async function deleteBundleAction(id: string): Promise<ActionResult> {
 // SITE SETTINGS
 // ============================================================================
 
-export async function saveSiteSettingsAction(rawInput: SiteSettingsFormInput): Promise<ActionResult> {
+export async function saveSiteSettingsAction(
+  rawInput: SiteSettingsFormInput
+): Promise<ActionResult> {
   try {
-    const { supabase } = await requireAdmin();
+    const { supabase } = await requireWritableAdmin();
     const parsed = siteSettingsFormSchema.safeParse(rawInput);
     if (!parsed.success) {
-      return { ok: false, message: parsed.error.issues[0]?.message || "ข้อมูลตั้งค่าไม่ถูกต้อง" };
+      return {
+        ok: false,
+        message: parsed.error.issues[0]?.message || "ข้อมูลตั้งค่าไม่ถูกต้อง",
+      };
     }
 
     const input = parsed.data;
@@ -366,12 +477,20 @@ export async function saveSiteSettingsAction(rawInput: SiteSettingsFormInput): P
       { key: "footer", value: input.footer, updated_at: now },
     ];
 
-    const { error } = await supabase.from("site_settings").upsert(rows, { onConflict: "key" });
+    const { error } = await supabase
+      .from("site_settings")
+      .upsert(rows, { onConflict: "key" });
     if (error) return { ok: false, message: error.message };
 
     revalidatePublicSite();
-    return { ok: true, message: "บันทึกเนื้อหาหน้าแรกเรียบร้อยแล้ว — หน้าเว็บจริงอัปเดตทันที!" };
-  } catch {
-    return { ok: false, message: "ไม่สามารถบันทึกการตั้งค่าได้" };
+    return {
+      ok: true,
+      message: "บันทึกเนื้อหาหน้าแรกเรียบร้อยแล้ว — หน้าเว็บจริงอัปเดตทันที!",
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      message: getActionErrorMessage(err, "ไม่สามารถบันทึกการตั้งค่าได้"),
+    };
   }
 }

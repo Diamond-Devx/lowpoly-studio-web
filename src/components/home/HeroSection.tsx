@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, Disc as DiscordIcon, Sparkles } from "lucide-react";
+import { ArrowRight, Disc as DiscordIcon, Sparkles, Sliders, Plus } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { StatCounter } from "@/components/ui/StatCounter";
 import { ScrollReveal } from "@/components/ui/ScrollReveal";
@@ -9,6 +9,8 @@ import { Hero3DViewer } from "./Hero3DViewer";
 import { Product, SiteSettings } from "@/types/product";
 import { useDiscordModal } from "@/context/DiscordModalContext";
 import { useLanguage } from "@/context/LanguageContext";
+import { useAuth } from "@/context/AuthContext";
+import { useAdminEdit } from "@/context/AdminEditContext";
 import { translations } from "@/lib/i18n/translations";
 
 interface HeroSectionProps {
@@ -20,6 +22,8 @@ export function HeroSection({ settings, featuredProduct }: HeroSectionProps) {
   const { hero, stats } = settings;
   const { openDiscordModal } = useDiscordModal();
   const { locale, t, translateStatLabel } = useLanguage();
+  const { editMode } = useAuth();
+  const { openCreateProduct } = useAdminEdit();
 
   const subtitle =
     locale !== "th" && hero.subtitle === translations.th.hero.defaultSubtitle
@@ -45,15 +49,37 @@ export function HeroSection({ settings, featuredProduct }: HeroSectionProps) {
           <div className="lg:col-span-7 flex flex-col items-center lg:items-start text-center lg:text-left">
             {/* Tagline Badge */}
             <ScrollReveal delay={0.1}>
-              <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-surface-2/90 border border-border text-xs text-text mb-6 shadow-card">
-                <span className="flex h-2 w-2 rounded-full bg-accent animate-pulse" />
-                <span className="font-semibold tracking-wider uppercase text-text-muted">
-                  {hero.badgeText || hero.titlePrefix}
-                </span>
-                <span className="text-border">|</span>
-                <span className="text-accent flex items-center gap-1 font-medium">
-                  <Sparkles className="w-3.5 h-3.5" /> {t.hero.highPerformance}
-                </span>
+              <div className="flex flex-wrap items-center justify-center lg:justify-start gap-2 mb-6">
+                <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-surface-2/90 border border-border text-xs text-text shadow-card">
+                  <span className="flex h-2 w-2 rounded-full bg-accent animate-pulse" />
+                  <span className="font-semibold tracking-wider uppercase text-text-muted">
+                    {hero.badgeText || hero.titlePrefix}
+                  </span>
+                  <span className="text-border">|</span>
+                  <span className="text-accent flex items-center gap-1 font-medium">
+                    <Sparkles className="w-3.5 h-3.5" /> {t.hero.highPerformance}
+                  </span>
+                </div>
+
+                {editMode && (
+                  <>
+                    <Link
+                      href="/admin/settings"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-accent/15 hover:bg-accent/25 border border-accent/40 text-accent text-xs font-semibold transition-colors"
+                    >
+                      <Sliders className="w-3.5 h-3.5" />
+                      <span>แก้ไขหน้าแรก</span>
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={openCreateProduct}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 text-xs font-semibold transition-colors"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                      <span>เพิ่มสินค้าใหม่</span>
+                    </button>
+                  </>
+                )}
               </div>
             </ScrollReveal>
 
@@ -105,6 +131,9 @@ export function HeroSection({ settings, featuredProduct }: HeroSectionProps) {
               <Hero3DViewer
                 modelUrl={featuredProduct?.model_url || "/models/sample-prop.glb"}
                 productName={featuredProduct?.name || "Lowpoly Studio 3D Showcase"}
+                productSlug={featuredProduct?.slug}
+                productTags={featuredProduct?.tags}
+                pedGender={featuredProduct?.ped_gender}
                 posterUrl={featuredProduct?.thumbnail_url}
               />
             </ScrollReveal>

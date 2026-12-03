@@ -1,7 +1,15 @@
 import { cookies } from "next/headers";
 import { createServerClient } from "@supabase/ssr";
-import { createClient } from "@supabase/supabase-js";
-import { getSupabaseAnonKey, getSupabaseUrl, isSupabaseConfigured } from "./config";
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import {
+  getSupabaseAnonKey,
+  getSupabaseServiceRoleKey,
+  getSupabaseUrl,
+  isSupabaseConfigured,
+  isSupabaseServiceRoleConfigured,
+} from "./config";
+import { SESSION_COOKIE_NAME, verifySessionToken } from "@/lib/auth/discord";
+import { isDiscordAdmin } from "@/lib/auth/admin-allowlist";
 
 /**
  * Cookie-less public Supabase client for SSG / ISR public reads.
@@ -10,6 +18,21 @@ import { getSupabaseAnonKey, getSupabaseUrl, isSupabaseConfigured } from "./conf
 export function createPublicSupabaseClient() {
   if (!isSupabaseConfigured()) return null;
   return createClient(getSupabaseUrl(), getSupabaseAnonKey(), {
+    auth: {
+      persistSession: false,
+      autoRefreshToken: false,
+    },
+  });
+}
+
+/**
+ * Privileged server-only Supabase client (Service Role) used ONLY after
+ * server-side `requireAdmin()` verifies an allowlisted Discord admin session.
+ * NEVER import or expose `SUPABASE_SERVICE_ROLE_KEY` to client code.
+ */
+export function createAdminSupabaseClient() {
+  if (!isSupabaseServiceRoleConfigured()) return null;
+  return createClient(getSupabaseUrl(), getSupabaseServiceRoleKey(), {
     auth: {
       persistSession: false,
       autoRefreshToken: false,
@@ -45,14 +68,44 @@ export function createServerSupabaseClient() {
 export interface AdminSession {
   userId: string;
   email: string;
-  supabase: NonNullable<ReturnType<typeof createServerSupabaseClient>>;
+  displayName: string;
+  avatarUrl?: string;
+  discordId?: string;
+  authType: "discord" | "supabase";
+  canWrite: boolean;
+  supabase: SupabaseClient | null;
 }
 
 /**
- * Verifies the caller is BOTH authenticated in Supabase Auth AND listed in `public.admins`.
- * Used inside every `/admin/*` Server Component and Server Action (never rely on UI hiding alone).
+ * Verifies the caller is EITHER:
+ * 1) Authenticated via Discord OAuth (`lp_discord_session`) AND in the Discord Admin Allowlist, OR
+ * 2) Authenticated via Supabase Auth AND listed in `public.admins`.
+ * Used inside every `/admin/*` Server Component, API route, and Server Action.
  */
 export async function getAdminSession(): Promise<AdminSession | null> {
+  const cookieStore = cookies();
+
+  // 1. Primary: Discord OAuth Admin Allowlist
+  const discordToken = cookieStore.get(SESSION_COOKIE_NAME)?.value;
+  const discordUser = verifySessionToken(discordToken);
+
+  if (discordUser && isDiscordAdmin(discordUser)) {
+    const serviceClient = createAdminSupabaseClient();
+    const readClient = serviceClient ?? createPublicSupabaseClient();
+
+    return {
+      userId: discordUser.id,
+      email: `@${discordUser.username}`,
+      displayName: discordUser.globalName || discordUser.username,
+      avatarUrl: discordUser.avatarUrl,
+      discordId: discordUser.id,
+      authType: "discord",
+      canWrite: Boolean(serviceClient),
+      supabase: readClient,
+    };
+  }
+
+  // 2. Fallback: Supabase Email/Password Auth + `public.admins`
   const supabase = createServerSupabaseClient();
   if (!supabase) return null;
 
@@ -74,6 +127,9 @@ export async function getAdminSession(): Promise<AdminSession | null> {
   return {
     userId: user.id,
     email: user.email || "admin",
+    displayName: user.email?.split("@")[0] || "Admin",
+    authType: "supabase",
+    canWrite: true,
     supabase,
   };
 }
@@ -84,4 +140,14 @@ export async function requireAdmin(): Promise<AdminSession> {
     throw new Error("UNAUTHORIZED_ADMIN");
   }
   return session;
+}
+
+export async function requireWritableAdmin(): Promise<
+  AdminSession & { supabase: SupabaseClient }
+> {
+  const session = await requireAdmin();
+  if (!session.canWrite || !session.supabase) {
+    throw new Error("MISSING_SERVICE_ROLE_KEY");
+  }
+  return session as AdminSession & { supabase: SupabaseClient };
 }

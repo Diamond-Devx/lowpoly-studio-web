@@ -16,6 +16,7 @@ import {
   AlertTriangle,
   Sparkles,
   Check,
+  UserCheck,
 } from "lucide-react";
 import { Category, ItemType, PedGender, Product, ProductImageKind } from "@/types/product";
 import { saveProductAction } from "@/app/admin/actions";
@@ -33,6 +34,14 @@ import { cn } from "@/lib/utils";
 const Product3DViewer = dynamic(
   () =>
     import("@/components/products/Product3DViewer").then((mod) => mod.Product3DViewer),
+  { ssr: false }
+);
+
+const FiveMPedPreviewViewer = dynamic(
+  () =>
+    import("@/components/products/FiveMPedPreviewViewer").then(
+      (mod) => mod.FiveMPedPreviewViewer
+    ),
   { ssr: false }
 );
 
@@ -79,6 +88,7 @@ export function ProductEditorModal({
 
   // Media state
   const [modelUrl, setModelUrl] = useState(product?.model_url || "");
+  const [previewTab, setPreviewTab] = useState<"3d" | "ped">("3d");
   const [glbWarning, setGlbWarning] = useState<string | null>(null);
   const [uploadingGlb, setUploadingGlb] = useState(false);
 
@@ -478,14 +488,62 @@ export function ProductEditorModal({
 
             {/* Live 3D Preview before saving */}
             {modelUrl && (
-              <div className="h-[280px] sm:h-[320px] w-full">
-                <Product3DViewer
-                  modelUrl={modelUrl}
-                  productName={name || "3D Preview"}
-                  posterUrl={standaloneUrl || undefined}
-                  className="h-full min-h-0"
-                  compact
-                />
+              <div className="flex flex-col gap-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-medium text-text-muted">พรีวิวโมเดลก่อนบันทึก</span>
+                  <div className="inline-flex items-center p-0.5 rounded-xl bg-surface border border-border">
+                    <button
+                      type="button"
+                      onClick={() => setPreviewTab("3d")}
+                      className={cn(
+                        "inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-medium transition-colors",
+                        previewTab === "3d"
+                          ? "bg-accent text-white shadow-glow"
+                          : "text-text-muted hover:text-text"
+                      )}
+                    >
+                      <Box className="w-3.5 h-3.5" />
+                      <span>พรีวิวเดี่ยว</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setPreviewTab("ped")}
+                      className={cn(
+                        "inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-medium transition-colors",
+                        previewTab === "ped"
+                          ? "bg-accent text-white shadow-glow"
+                          : "text-text-muted hover:text-text"
+                      )}
+                    >
+                      <UserCheck className="w-3.5 h-3.5" />
+                      <span>เทียบตัวละคร FiveM</span>
+                    </button>
+                  </div>
+                </div>
+                <div className="h-[320px] sm:h-[380px] w-full">
+                  {previewTab === "3d" ? (
+                    <Product3DViewer
+                      modelUrl={modelUrl}
+                      productName={name || "3D Preview"}
+                      posterUrl={standaloneUrl || undefined}
+                      className="h-full min-h-0"
+                      compact
+                    />
+                  ) : (
+                    <FiveMPedPreviewViewer
+                      modelUrl={modelUrl}
+                      productName={name || "3D Preview"}
+                      productSlug={slug || "prop"}
+                      productTags={tagsText
+                        .split(",")
+                        .map((t) => t.trim())
+                        .filter(Boolean)}
+                      defaultGender={pedGender}
+                      className="h-full min-h-0"
+                      compact
+                    />
+                  )}
+                </div>
               </div>
             )}
           </div>

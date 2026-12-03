@@ -182,6 +182,7 @@ export interface TranslationDictionary {
     openFullPage: string;
     closeModal: string;
     model3dTab: string;
+    compareFiveMPed: string;
     licenseNote: string;
     category: string;
     pedGender: string;
@@ -198,6 +199,7 @@ export interface TranslationDictionary {
     backToCatalog: string;
     zoomImage: string;
     model3d: string;
+    compareFiveMPed: string;
     previewImageAria: string;
     imageNumber: string;
     startingLicenseNote: string;
@@ -505,6 +507,7 @@ const th: TranslationDictionary = {
     openFullPage: "เปิดหน้าเต็ม",
     closeModal: "ปิดหน้าต่าง",
     model3dTab: "โมเดล 3D",
+    compareFiveMPed: "เทียบตัวละคร FiveM",
     licenseNote: "/ 1 Server License",
     category: "หมวดหมู่",
     pedGender: "เพศตัวละคร",
@@ -521,6 +524,7 @@ const th: TranslationDictionary = {
     backToCatalog: "กลับไปคลังสินค้า",
     zoomImage: "ขยายภาพ",
     model3d: "โมเดล 3D",
+    compareFiveMPed: "เทียบตัวละคร FiveM",
     previewImageAria: "ดูภาพตัวอย่างที่",
     imageNumber: "ภาพที่",
     startingLicenseNote: "ราคาเริ่มต้น · 1 License / 1 เซิร์ฟเวอร์",
@@ -842,6 +846,7 @@ const en: TranslationDictionary = {
     openFullPage: "Full page",
     closeModal: "Close dialog",
     model3dTab: "3D Model",
+    compareFiveMPed: "FiveM Ped Compare",
     licenseNote: "/ 1 Server License",
     category: "Category",
     pedGender: "Ped Gender",
@@ -858,6 +863,7 @@ const en: TranslationDictionary = {
     backToCatalog: "Back to catalog",
     zoomImage: "Zoom image",
     model3d: "3D Model",
+    compareFiveMPed: "FiveM Ped Compare",
     previewImageAria: "View preview image",
     imageNumber: "Image",
     startingLicenseNote: "Starting price · 1 License / 1 Server",
@@ -1201,6 +1207,7 @@ const ru: TranslationDictionary = {
     openFullPage: "Полная страница",
     closeModal: "Закрыть окно",
     model3dTab: "3D-модель",
+    compareFiveMPed: "Персонаж FiveM",
     licenseNote: "/ 1 лицензия на сервер",
     category: "Категория",
     pedGender: "Пол персонажа",
@@ -1217,6 +1224,7 @@ const ru: TranslationDictionary = {
     backToCatalog: "Назад в каталог",
     zoomImage: "Увеличить",
     model3d: "3D-модель",
+    compareFiveMPed: "Персонаж FiveM",
     previewImageAria: "Открыть изображение",
     imageNumber: "Фото",
     startingLicenseNote: "Базовая цена · 1 лицензия / 1 сервер",

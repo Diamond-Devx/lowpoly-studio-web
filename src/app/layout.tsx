@@ -6,9 +6,11 @@ import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
 import { CursorGlow } from "@/components/ui/CursorGlow";
 import { AuthProvider } from "@/context/AuthContext";
+import { AdminEditProvider } from "@/context/AdminEditContext";
 import { DiscordModalProvider } from "@/context/DiscordModalContext";
 import { LanguageProvider } from "@/context/LanguageContext";
 import { DiscordModal } from "@/components/ui/DiscordModal";
+import { AdminEditBar } from "@/components/admin/AdminEditBar";
 import { getSiteSettings } from "@/lib/data/site-settings";
 
 const promptFont = Prompt({
@@ -87,25 +89,30 @@ export default async function RootLayout({
       <body className="bg-bg text-text antialiased min-h-screen flex flex-col relative selection:bg-accent selection:text-white">
         <LanguageProvider>
           <AuthProvider>
-            <DiscordModalProvider>
-              {/* Subtle Background Grid Pattern */}
-              <div className="fixed inset-0 bg-grid-overlay pointer-events-none z-0 opacity-60" />
+            <AdminEditProvider>
+              <DiscordModalProvider>
+                {/* Subtle Background Grid Pattern */}
+                <div className="fixed inset-0 bg-grid-overlay pointer-events-none z-0 opacity-60" />
 
-              {/* Desktop Interactive Soft Cursor Glow */}
-              <CursorGlow />
+                {/* Desktop Interactive Soft Cursor Glow */}
+                <CursorGlow />
 
-              {/* Global Navbar */}
-              <Navbar />
+                {/* Global Navbar */}
+                <Navbar />
 
-              {/* Main Content Area */}
-              <main className="flex-1 relative z-10">{children}</main>
+                {/* Main Content Area */}
+                <main className="flex-1 relative z-10">{children}</main>
 
-              {/* Global Footer */}
-              <Footer settings={siteSettings} />
+                {/* Global Footer */}
+                <Footer settings={siteSettings} />
 
-              {/* Shared Discord Popup Modal Mounted Once */}
-              <DiscordModal discordUrl={siteSettings.social.discord} />
-            </DiscordModalProvider>
+                {/* Floating Storefront Admin Edit Dock (Discord Admins Only) */}
+                <AdminEditBar />
+
+                {/* Shared Discord Popup Modal Mounted Once */}
+                <DiscordModal discordUrl={siteSettings.social.discord} />
+              </DiscordModalProvider>
+            </AdminEditProvider>
           </AuthProvider>
         </LanguageProvider>
       </body>

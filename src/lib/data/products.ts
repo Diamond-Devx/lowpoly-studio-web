@@ -1,5 +1,9 @@
 import { mockCategories, mockProducts } from "@/data/mock";
-import { createPublicSupabaseClient, createServerSupabaseClient } from "@/lib/supabase/server";
+import {
+  createPublicSupabaseClient,
+  createServerSupabaseClient,
+  getAdminSession,
+} from "@/lib/supabase/server";
 import { Category, ItemType, PedGender, Product, ProductImage, ProductImageKind } from "@/types/product";
 
 interface RawCategoryRow {
@@ -208,11 +212,12 @@ export async function getCategories(): Promise<Category[]> {
 }
 
 /**
- * Admin-only query (reads both published and draft products via authenticated cookie client).
+ * Admin-only query (reads both published and draft products via authenticated admin client).
  */
 export async function getAllProductsAdmin(): Promise<Product[]> {
-  const supabase = createServerSupabaseClient();
-  if (!supabase) return [];
+  const session = await getAdminSession();
+  const supabase = session?.supabase ?? createServerSupabaseClient();
+  if (!supabase) return mockProducts;
 
   const { data, error } = await supabase
     .from("products")
@@ -224,8 +229,9 @@ export async function getAllProductsAdmin(): Promise<Product[]> {
 }
 
 export async function getAllCategoriesAdmin(): Promise<Category[]> {
-  const supabase = createServerSupabaseClient();
-  if (!supabase) return [];
+  const session = await getAdminSession();
+  const supabase = session?.supabase ?? createServerSupabaseClient();
+  if (!supabase) return [...mockCategories].sort((a, b) => a.sort_order - b.sort_order);
 
   const { data, error } = await supabase
     .from("categories")

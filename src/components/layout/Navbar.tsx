@@ -13,6 +13,9 @@ import {
   ChevronDown,
   MessageSquare,
   AlertCircle,
+  ShieldCheck,
+  Pencil,
+  LayoutDashboard,
 } from "lucide-react";
 import { siteConfig } from "@/config/site";
 import { Button } from "@/components/ui/Button";
@@ -48,7 +51,17 @@ export function Navbar() {
   const pathname = usePathname();
   const prefersReducedMotion = useReducedMotion();
   const { openDiscordModal } = useDiscordModal();
-  const { user, isLoading, authNotice, clearAuthNotice, loginWithDiscord, logout } = useAuth();
+  const {
+    user,
+    isAdmin,
+    editMode,
+    toggleEditMode,
+    isLoading,
+    authNotice,
+    clearAuthNotice,
+    loginWithDiscord,
+    logout,
+  } = useAuth();
   const { t } = useLanguage();
 
   const navLinks = [
@@ -191,6 +204,12 @@ export function Navbar() {
                 <span className="text-xs font-semibold text-text max-w-[120px] truncate">
                   {displayName}
                 </span>
+                {isAdmin && (
+                  <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-accent/20 border border-accent/40 text-[9px] font-bold uppercase tracking-wider text-accent">
+                    <ShieldCheck className="w-2.5 h-2.5" />
+                    Admin
+                  </span>
+                )}
                 <ChevronDown
                   className={cn(
                     "w-3.5 h-3.5 text-text-muted transition-transform",
@@ -226,6 +245,50 @@ export function Navbar() {
                         </div>
                       </div>
                     </div>
+
+                    {isAdmin && (
+                      <div className="mb-1.5 pb-1.5 border-b border-border flex flex-col gap-1">
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={() => {
+                            toggleEditMode();
+                            setUserMenuOpen(false);
+                          }}
+                          className={cn(
+                            "w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-xs font-semibold transition-colors text-left",
+                            editMode
+                              ? "bg-accent/15 text-accent border border-accent/35"
+                              : "text-text hover:bg-surface-2"
+                          )}
+                        >
+                          <span className="flex items-center gap-2">
+                            <Pencil className="w-3.5 h-3.5 text-accent" />
+                            <span>โหมดแก้ไขหน้าเว็บ</span>
+                          </span>
+                          <span
+                            className={cn(
+                              "px-1.5 py-0.5 rounded-md text-[10px] font-mono",
+                              editMode
+                                ? "bg-accent text-white"
+                                : "bg-surface-2 text-text-muted border border-border"
+                            )}
+                          >
+                            {editMode ? "ON" : "OFF"}
+                          </span>
+                        </button>
+
+                        <Link
+                          href="/admin"
+                          role="menuitem"
+                          onClick={() => setUserMenuOpen(false)}
+                          className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-accent hover:bg-accent/10 transition-colors"
+                        >
+                          <LayoutDashboard className="w-4 h-4" />
+                          <span>จัดการหลังบ้าน (Admin CMS)</span>
+                        </Link>
+                      </div>
+                    )}
 
                     <button
                       type="button"
@@ -380,6 +443,34 @@ export function Navbar() {
                         </div>
                       </div>
                     </div>
+                    {isAdmin && (
+                      <div className="grid grid-cols-2 gap-2">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            toggleEditMode();
+                            setMobileMenuOpen(false);
+                          }}
+                          className={cn(
+                            "h-10 rounded-full border text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors",
+                            editMode
+                              ? "bg-accent text-white border-accent shadow-glow"
+                              : "bg-surface-2 border-border text-text"
+                          )}
+                        >
+                          <Pencil className="w-3.5 h-3.5" />
+                          <span>{editMode ? "แก้ไข: ON" : "โหมดแก้ไข"}</span>
+                        </button>
+                        <Link
+                          href="/admin"
+                          onClick={() => setMobileMenuOpen(false)}
+                          className="h-10 rounded-full bg-accent/15 border border-accent/40 text-accent text-xs font-semibold flex items-center justify-center gap-1.5"
+                        >
+                          <LayoutDashboard className="w-3.5 h-3.5" />
+                          <span>หลังบ้าน CMS</span>
+                        </Link>
+                      </div>
+                    )}
                     <button
                       type="button"
                       onClick={async () => {

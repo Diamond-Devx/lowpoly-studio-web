@@ -22,7 +22,13 @@ export default async function AdminSettingsPage() {
   };
 
   return (
-    <AdminShell adminEmail={session.email}>
+    <AdminShell
+      adminEmail={session.email}
+      adminDisplayName={session.displayName}
+      adminAvatarUrl={session.avatarUrl}
+      adminDiscordId={session.discordId}
+      canWrite={session.canWrite}
+    >
       <SiteSettingsManager initialSettings={syncedSettings} />
     </AdminShell>
   );

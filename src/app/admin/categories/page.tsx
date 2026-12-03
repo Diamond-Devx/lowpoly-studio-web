@@ -12,7 +12,13 @@ export default async function AdminCategoriesPage() {
 
   const categories = await getAllCategoriesAdmin();
   return (
-    <AdminShell adminEmail={session.email}>
+    <AdminShell
+      adminEmail={session.email}
+      adminDisplayName={session.displayName}
+      adminAvatarUrl={session.avatarUrl}
+      adminDiscordId={session.discordId}
+      canWrite={session.canWrite}
+    >
       <CategoriesManager initialCategories={categories} />
     </AdminShell>
   );

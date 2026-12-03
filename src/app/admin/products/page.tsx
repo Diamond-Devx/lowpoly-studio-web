@@ -16,7 +16,13 @@ export default async function AdminProductsPage() {
   ]);
 
   return (
-    <AdminShell adminEmail={session.email}>
+    <AdminShell
+      adminEmail={session.email}
+      adminDisplayName={session.displayName}
+      adminAvatarUrl={session.avatarUrl}
+      adminDiscordId={session.discordId}
+      canWrite={session.canWrite}
+    >
       <ProductsManager initialProducts={products} categories={categories} />
     </AdminShell>
   );

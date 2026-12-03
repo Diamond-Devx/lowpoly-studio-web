@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, useCallback } from "react";
 import Link from "next/link";
 import Image from "next/image";
+import dynamic from "next/dynamic";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import {
   X,
@@ -19,6 +20,8 @@ import {
   Image as ImageIcon,
   Images,
   Users,
+  UserCheck,
+  Pencil,
 } from "lucide-react";
 import { Product } from "@/types/product";
 import { Product3DViewer } from "@/components/products/Product3DViewer";
@@ -26,9 +29,19 @@ import { Button } from "@/components/ui/Button";
 import { Watermark } from "@/components/ui/Watermark";
 import { useDiscordModal } from "@/context/DiscordModalContext";
 import { useLanguage } from "@/context/LanguageContext";
+import { useAuth } from "@/context/AuthContext";
+import { useAdminEdit } from "@/context/AdminEditContext";
 import { getProductMedia } from "@/lib/product-images";
 import { shouldShowPedGender } from "@/lib/product-category";
 import { cn } from "@/lib/utils";
+
+const FiveMPedPreviewViewer = dynamic(
+  () =>
+    import("@/components/products/FiveMPedPreviewViewer").then(
+      (mod) => mod.FiveMPedPreviewViewer
+    ),
+  { ssr: false }
+);
 
 interface ProductQuickViewModalProps {
   products: Product[];
@@ -68,6 +81,8 @@ export function ProductQuickViewModal({
 }: ProductQuickViewModalProps) {
   const prefersReducedMotion = useReducedMotion();
   const { isOpen: isDiscordOpen, openDiscordModal } = useDiscordModal();
+  const { editMode } = useAuth();
+  const { openEditProduct } = useAdminEdit();
   const {
     t,
     formatGender,
@@ -77,7 +92,7 @@ export function ProductQuickViewModal({
   } = useLanguage();
   const [direction, setDirection] = useState(0);
   const [copiedLink, setCopiedLink] = useState(false);
-  const [mediaMode, setMediaMode] = useState<"3d" | "standalone" | "group">("3d");
+  const [mediaMode, setMediaMode] = useState<"3d" | "ped" | "standalone" | "group">("3d");
   const [imageLoaded, setImageLoaded] = useState(false);
 
   const modalRef = useRef<HTMLDivElement>(null);
@@ -379,6 +394,20 @@ export function ProductQuickViewModal({
               </div>
 
               <div className="flex items-center gap-2">
+                {editMode && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const target = activeProduct;
+                      handleClose();
+                      openEditProduct(target);
+                    }}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-accent hover:bg-accent-hover text-white text-xs font-semibold shadow-glow transition-colors"
+                  >
+                    <Pencil className="w-3.5 h-3.5" />
+                    <span>แก้ไขสินค้านี้</span>
+                  </button>
+                )}
                 <Link
                   href={`/products/${activeProduct.slug}`}
                   onClick={(e) => handleOpenFullPage(e, activeProduct.slug)}
@@ -417,6 +446,17 @@ export function ProductQuickViewModal({
                       productName={activeProduct.name}
                       posterUrl={activeMedia?.standaloneUrl || activeProduct.thumbnail_url}
                       className="h-full"
+                      compact
+                    />
+                  ) : mediaMode === "ped" ? (
+                    <FiveMPedPreviewViewer
+                      modelUrl={activeProduct.model_url}
+                      productName={activeProduct.name}
+                      productSlug={activeProduct.slug}
+                      productTags={activeProduct.tags}
+                      categorySlug={activeProduct.category?.slug}
+                      defaultGender={activeProduct.ped_gender}
+                      className="h-full min-h-0"
                       compact
                     />
                   ) : (
@@ -484,6 +524,20 @@ export function ProductQuickViewModal({
                   >
                     <Box className="w-4 h-4" />
                     <span>{t.quickView.model3dTab}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setMediaMode("ped")}
+                    className={cn(
+                      "shrink-0 h-11 px-3.5 rounded-xl border flex items-center gap-2 text-xs font-semibold transition-all",
+                      mediaMode === "ped"
+                        ? "bg-accent/15 border-accent text-accent shadow-glow"
+                        : "bg-surface/75 border-accent/25 text-text hover:text-accent hover:border-accent/50"
+                    )}
+                  >
+                    <UserCheck className="w-4 h-4 text-accent" />
+                    <span>{t.quickView.compareFiveMPed}</span>
                   </button>
 
                   {activeMedia && (

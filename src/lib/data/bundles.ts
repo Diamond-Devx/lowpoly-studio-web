@@ -1,5 +1,9 @@
 import { mockBundles } from "@/data/mock";
-import { createPublicSupabaseClient, createServerSupabaseClient } from "@/lib/supabase/server";
+import {
+  createPublicSupabaseClient,
+  createServerSupabaseClient,
+  getAdminSession,
+} from "@/lib/supabase/server";
 import { Bundle, ItemType, PedGender, Product } from "@/types/product";
 
 interface RawBundleItemProduct {
@@ -97,8 +101,9 @@ export async function getBundles(): Promise<Bundle[]> {
 }
 
 export async function getAllBundlesAdmin(): Promise<Bundle[]> {
-  const supabase = createServerSupabaseClient();
-  if (!supabase) return [];
+  const session = await getAdminSession();
+  const supabase = session?.supabase ?? createServerSupabaseClient();
+  if (!supabase) return mockBundles;
 
   const { data, error } = await supabase
     .from("bundles")

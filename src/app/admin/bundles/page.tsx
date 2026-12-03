@@ -17,7 +17,13 @@ export default async function AdminBundlesPage() {
   ]);
 
   return (
-    <AdminShell adminEmail={session.email}>
+    <AdminShell
+      adminEmail={session.email}
+      adminDisplayName={session.displayName}
+      adminAvatarUrl={session.avatarUrl}
+      adminDiscordId={session.discordId}
+      canWrite={session.canWrite}
+    >
       <BundlesManager initialBundles={bundles} allProducts={products} />
     </AdminShell>
   );

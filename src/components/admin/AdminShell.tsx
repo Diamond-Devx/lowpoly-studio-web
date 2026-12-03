@@ -16,6 +16,7 @@ import {
   Menu,
   X,
   ShieldCheck,
+  AlertTriangle,
 } from "lucide-react";
 import { siteConfig } from "@/config/site";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
@@ -23,6 +24,10 @@ import { cn } from "@/lib/utils";
 
 interface AdminShellProps {
   adminEmail: string;
+  adminDisplayName?: string;
+  adminAvatarUrl?: string;
+  adminDiscordId?: string;
+  canWrite?: boolean;
   children: React.ReactNode;
 }
 
@@ -34,7 +39,14 @@ const ADMIN_NAV = [
   { label: "เนื้อหาหน้าแรก", href: "/admin/settings", icon: Sliders },
 ];
 
-export function AdminShell({ adminEmail, children }: AdminShellProps) {
+export function AdminShell({
+  adminEmail,
+  adminDisplayName,
+  adminAvatarUrl,
+  adminDiscordId,
+  canWrite = true,
+  children,
+}: AdminShellProps) {
   const pathname = usePathname();
   const router = useRouter();
   const prefersReducedMotion = useReducedMotion();
@@ -44,9 +56,10 @@ export function AdminShell({ adminEmail, children }: AdminShellProps) {
   const handleLogout = async () => {
     setLoggingOut(true);
     try {
+      await fetch("/api/auth/logout", { method: "POST" }).catch(() => {});
       const supabase = getSupabaseBrowserClient();
       if (supabase) {
-        await supabase.auth.signOut();
+        await supabase.auth.signOut().catch(() => {});
       }
       router.replace("/admin/login");
       router.refresh();
@@ -111,18 +124,36 @@ export function AdminShell({ adminEmail, children }: AdminShellProps) {
 
         {/* Sidebar Footer */}
         <div className="pt-4 mt-4 border-t border-border flex flex-col gap-2">
-          <div className="px-3 py-2 rounded-xl bg-surface-2/70 border border-border">
-            <div className="text-[10px] uppercase tracking-wider text-text-muted">ผู้ดูแลระบบ</div>
-            <div className="text-xs font-mono text-text truncate">{adminEmail}</div>
+          <div className="px-3 py-2.5 rounded-xl bg-surface-2/70 border border-border flex items-center gap-2.5">
+            {adminAvatarUrl && (
+              <div className="relative w-8 h-8 rounded-full overflow-hidden border border-accent/40 shrink-0">
+                <Image
+                  src={adminAvatarUrl}
+                  alt={adminDisplayName || adminEmail}
+                  width={32}
+                  height={32}
+                  className="w-full h-full object-cover"
+                />
+              </div>
+            )}
+            <div className="min-w-0">
+              <div className="text-[10px] uppercase tracking-wider text-accent font-semibold">
+                {adminDiscordId ? "Discord Admin" : "ผู้ดูแลระบบ"}
+              </div>
+              <div className="text-xs font-semibold text-text truncate">
+                {adminDisplayName || adminEmail}
+              </div>
+              <div className="text-[10px] font-mono text-text-muted truncate">
+                {adminEmail}
+              </div>
+            </div>
           </div>
 
           <Link
             href="/"
-            target="_blank"
-            rel="noopener noreferrer"
             className="flex items-center justify-center gap-2 px-3 py-2 rounded-xl bg-surface-2 hover:bg-surface border border-border hover:border-accent/40 text-xs font-medium text-text-muted hover:text-accent transition-colors"
           >
-            <span>ดูหน้าเว็บจริง</span>
+            <span>กลับหน้าเว็บ (โหมดแก้ไข)</span>
             <ExternalLink className="w-3.5 h-3.5" />
           </Link>
 
@@ -179,10 +210,9 @@ export function AdminShell({ adminEmail, children }: AdminShellProps) {
               <div className="pt-3 border-t border-border flex items-center gap-2">
                 <Link
                   href="/"
-                  target="_blank"
                   className="flex-1 flex items-center justify-center gap-1.5 py-2.5 rounded-xl bg-surface-2 border border-border text-xs font-medium text-text"
                 >
-                  <span>ดูหน้าเว็บจริง</span>
+                  <span>กลับหน้าเว็บจริง</span>
                   <ExternalLink className="w-3.5 h-3.5" />
                 </Link>
                 <button
@@ -199,7 +229,27 @@ export function AdminShell({ adminEmail, children }: AdminShellProps) {
         </AnimatePresence>
 
         {/* Main Content */}
-        <div className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto">{children}</div>
+        <div className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto">
+          {!canWrite && (
+            <div className="mb-6 p-4 rounded-2xl bg-amber-500/10 border border-amber-500/35 text-amber-200 text-xs sm:text-sm flex items-start gap-3">
+              <AlertTriangle className="w-5 h-5 text-amber-400 shrink-0 mt-0.5" />
+              <div className="leading-relaxed">
+                <div className="font-bold text-amber-300 mb-0.5">
+                  โหมดอ่านอย่างเดียว — กรุณาเพิ่ม SUPABASE_SERVICE_ROLE_KEY เพื่อเปิดการบันทึกข้อมูล
+                </div>
+                <p>
+                  คุณยืนยันตัวตนแอดมินผ่าน Discord เรียบร้อยแล้ว หากต้องการบันทึกการเพิ่ม/แก้ไขสินค้า,
+                  อัปโหลดไฟล์ <code className="font-mono text-white">.glb</code> / รูปภาพ และแก้เนื้อหาหน้าเว็บเข้าฐานข้อมูล
+                  Supabase กรุณาคัดลอก <code className="font-mono text-white">service_role</code> key จาก
+                  Supabase Dashboard (Project Settings → API) มาใส่ในตัวแปร{" "}
+                  <code className="font-mono text-white">SUPABASE_SERVICE_ROLE_KEY</code> ใน{" "}
+                  <code className="font-mono text-white">.env.local</code> (และตั้งค่าบน Vercel / Cloudflare Secrets ด้วย)
+                </p>
+              </div>
+            </div>
+          )}
+          {children}
+        </div>
       </div>
     </div>
   );
