@@ -22,6 +22,7 @@ import {
   Users,
   UserCheck,
   Pencil,
+  Youtube,
 } from "lucide-react";
 import { Product } from "@/types/product";
 import { Product3DViewer } from "@/components/products/Product3DViewer";
@@ -33,6 +34,7 @@ import { useAuth } from "@/context/AuthContext";
 import { useAdminEdit } from "@/context/AdminEditContext";
 import { getProductMedia } from "@/lib/product-images";
 import { shouldShowPedGender } from "@/lib/product-category";
+import { getYouTubeEmbedUrl, getYouTubeWatchUrl } from "@/lib/youtube";
 import { cn } from "@/lib/utils";
 
 const FiveMPedPreviewViewer = dynamic(
@@ -92,7 +94,7 @@ export function ProductQuickViewModal({
   } = useLanguage();
   const [direction, setDirection] = useState(0);
   const [copiedLink, setCopiedLink] = useState(false);
-  const [mediaMode, setMediaMode] = useState<"3d" | "ped" | "standalone" | "group">("3d");
+  const [mediaMode, setMediaMode] = useState<"3d" | "ped" | "video" | "standalone" | "group">("3d");
   const [imageLoaded, setImageLoaded] = useState(false);
 
   const modalRef = useRef<HTMLDivElement>(null);
@@ -104,9 +106,11 @@ export function ProductQuickViewModal({
   const activeIndex = activeSlug ? products.findIndex((p) => p.slug === activeSlug) : -1;
   const activeProduct = activeIndex >= 0 ? products[activeIndex] : null;
   const activeMedia = activeProduct ? getProductMedia(activeProduct) : null;
-  const hasGroupImage = Boolean(
-    activeMedia?.groupUrl && activeMedia.groupUrl !== activeMedia.standaloneUrl
-  );
+  const activeHas3D = Boolean(activeProduct?.model_url?.trim());
+  const activeVideoEmbedUrl = getYouTubeEmbedUrl(activeProduct?.video_url);
+  const activeVideoWatchUrl = getYouTubeWatchUrl(activeProduct?.video_url);
+  // Individual item quick-view intentionally omits the Collection group banner (G01)
+  const hasGroupImage = false;
   const activeImageSrc = activeProduct
     ? mediaMode === "group" && hasGroupImage && activeMedia?.groupUrl
       ? activeMedia.groupUrl
@@ -120,16 +124,24 @@ export function ProductQuickViewModal({
     setImageLoaded(false);
   }, [activeImageSrc, mediaMode]);
 
-  // Reset media mode to 3D when modal closes, or if switched product has no group image
+  // Reset media mode cleanly when modal closes or switched product lacks the active media type
   useEffect(() => {
     if (!activeProduct) {
       setMediaMode("3d");
       return;
     }
-    if (mediaMode === "group" && !hasGroupImage) {
-      setMediaMode("3d");
+    if ((mediaMode === "3d" || mediaMode === "ped") && !activeHas3D) {
+      setMediaMode(activeVideoEmbedUrl ? "video" : "standalone");
+      return;
     }
-  }, [activeProduct, hasGroupImage, mediaMode]);
+    if (mediaMode === "video" && !activeVideoEmbedUrl) {
+      setMediaMode(activeHas3D ? "3d" : "standalone");
+      return;
+    }
+    if (mediaMode === "group" && !hasGroupImage) {
+      setMediaMode(activeHas3D ? "3d" : activeVideoEmbedUrl ? "video" : "standalone");
+    }
+  }, [activeProduct, activeHas3D, activeVideoEmbedUrl, hasGroupImage, mediaMode]);
 
   const handleClose = useCallback(() => {
     setDirection(0);
@@ -440,7 +452,7 @@ export function ProductQuickViewModal({
                   transition={{ type: "spring", stiffness: 280, damping: 30 }}
                   className="relative w-full h-[320px] sm:h-[430px] lg:h-auto lg:flex-1 lg:min-h-[470px]"
                 >
-                  {mediaMode === "3d" ? (
+                  {mediaMode === "3d" && activeHas3D ? (
                     <Product3DViewer
                       modelUrl={activeProduct.model_url}
                       productName={activeProduct.name}
@@ -448,7 +460,7 @@ export function ProductQuickViewModal({
                       className="h-full"
                       compact
                     />
-                  ) : mediaMode === "ped" ? (
+                  ) : mediaMode === "ped" && activeHas3D ? (
                     <FiveMPedPreviewViewer
                       modelUrl={activeProduct.model_url}
                       productName={activeProduct.name}
@@ -459,6 +471,36 @@ export function ProductQuickViewModal({
                       className="h-full min-h-0"
                       compact
                     />
+                  ) : mediaMode === "video" && activeVideoEmbedUrl ? (
+                    <div className="relative w-full h-full min-h-[320px] sm:min-h-[430px] lg:min-h-[470px] rounded-card-lg bg-bg border border-border overflow-hidden flex flex-col">
+                      <div className="px-3.5 py-2 bg-surface/90 border-b border-border flex items-center justify-between gap-2 shrink-0">
+                        <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-text">
+                          <Youtube className="w-3.5 h-3.5 text-red-400" />
+                          <span>YouTube Preview · @lowpolystudio_fivem</span>
+                        </span>
+                        {activeVideoWatchUrl && (
+                          <a
+                            href={activeVideoWatchUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 text-[11px] text-text-muted hover:text-red-400 transition-colors"
+                          >
+                            <span>{t.youtube.openOnYoutube}</span>
+                            <ExternalLink className="w-3 h-3" />
+                          </a>
+                        )}
+                      </div>
+                      <div className="relative flex-1 w-full bg-black">
+                        <iframe
+                          src={activeVideoEmbedUrl}
+                          title={`${activeProduct.name} YouTube Preview`}
+                          className="absolute inset-0 w-full h-full"
+                          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                          referrerPolicy="strict-origin-when-cross-origin"
+                          allowFullScreen
+                        />
+                      </div>
+                    </div>
                   ) : (
                     <div
                       className="relative w-full h-full min-h-[320px] sm:min-h-[430px] lg:min-h-[470px] rounded-card-lg bg-surface-2/70 border border-border overflow-hidden select-none [-webkit-touch-callout:none]"
@@ -510,35 +552,55 @@ export function ProductQuickViewModal({
                   )}
                 </motion.div>
 
-                {/* 3D / Standalone (01) / Group (G01) Switcher Strip */}
+                {/* 3D / Ped / YouTube / Standalone (01) / Group (G01) Switcher Strip */}
                 <div className="flex items-center gap-2 overflow-x-auto pb-0.5">
-                  <button
-                    type="button"
-                    onClick={() => setMediaMode("3d")}
-                    className={cn(
-                      "shrink-0 h-11 px-3.5 rounded-xl border flex items-center gap-2 text-xs font-semibold transition-all",
-                      mediaMode === "3d"
-                        ? "bg-accent/15 border-accent text-accent shadow-glow"
-                        : "bg-surface/75 border-border text-text-muted hover:text-text hover:border-accent/40"
-                    )}
-                  >
-                    <Box className="w-4 h-4" />
-                    <span>{t.quickView.model3dTab}</span>
-                  </button>
+                  {activeHas3D && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => setMediaMode("3d")}
+                        className={cn(
+                          "shrink-0 h-11 px-3.5 rounded-xl border flex items-center gap-2 text-xs font-semibold transition-all",
+                          mediaMode === "3d"
+                            ? "bg-accent/15 border-accent text-accent shadow-glow"
+                            : "bg-surface/75 border-border text-text-muted hover:text-text hover:border-accent/40"
+                        )}
+                      >
+                        <Box className="w-4 h-4" />
+                        <span>{t.quickView.model3dTab}</span>
+                      </button>
 
-                  <button
-                    type="button"
-                    onClick={() => setMediaMode("ped")}
-                    className={cn(
-                      "shrink-0 h-11 px-3.5 rounded-xl border flex items-center gap-2 text-xs font-semibold transition-all",
-                      mediaMode === "ped"
-                        ? "bg-accent/15 border-accent text-accent shadow-glow"
-                        : "bg-surface/75 border-accent/25 text-text hover:text-accent hover:border-accent/50"
-                    )}
-                  >
-                    <UserCheck className="w-4 h-4 text-accent" />
-                    <span>{t.quickView.compareFiveMPed}</span>
-                  </button>
+                      <button
+                        type="button"
+                        onClick={() => setMediaMode("ped")}
+                        className={cn(
+                          "shrink-0 h-11 px-3.5 rounded-xl border flex items-center gap-2 text-xs font-semibold transition-all",
+                          mediaMode === "ped"
+                            ? "bg-accent/15 border-accent text-accent shadow-glow"
+                            : "bg-surface/75 border-accent/25 text-text hover:text-accent hover:border-accent/50"
+                        )}
+                      >
+                        <UserCheck className="w-4 h-4 text-accent" />
+                        <span>{t.quickView.compareFiveMPed}</span>
+                      </button>
+                    </>
+                  )}
+
+                  {activeVideoEmbedUrl && (
+                    <button
+                      type="button"
+                      onClick={() => setMediaMode("video")}
+                      className={cn(
+                        "shrink-0 h-11 px-3.5 rounded-xl border flex items-center gap-2 text-xs font-semibold transition-all",
+                        mediaMode === "video"
+                          ? "bg-red-500/15 border-red-400 text-red-300 shadow-glow"
+                          : "bg-surface/75 border-red-500/25 text-text hover:text-red-300 hover:border-red-400/50"
+                      )}
+                    >
+                      <Youtube className="w-4 h-4 text-red-400" />
+                      <span>{t.youtube.videoTab}</span>
+                    </button>
+                  )}
 
                   {activeMedia && (
                     <button

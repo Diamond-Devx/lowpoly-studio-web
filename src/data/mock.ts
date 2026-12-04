@@ -2,7 +2,7 @@ import { Bundle, Category, Product, SiteSettings } from "@/types/product";
 
 export const mockCategories: Category[] = [
   { id: "cat-fashion", name: "Fashion", slug: "fashion", sort_order: 1 },
-  { id: "cat-models", name: "Models", slug: "models", sort_order: 2 },
+  { id: "cat-aura", name: "Aura", slug: "aura", sort_order: 2 },
 ];
 
 export const mockProducts: Product[] = [
@@ -255,6 +255,7 @@ export const mockSiteSettings: SiteSettings = {
   ],
   social: {
     discord: "https://discord.gg/dYxYVPCF8W",
+    youtube: "https://www.youtube.com/@lowpolystudio_fivem",
   },
   footer: {
     tagline: "โมเดล 3D คุณภาพสูง ปรับแต่งและทดสอบสำหรับ FiveM โดยเฉพาะ พร้อมใช้งานทันที",

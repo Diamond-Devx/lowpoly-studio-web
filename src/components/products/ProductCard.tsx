@@ -18,6 +18,8 @@ interface ProductCardProps {
   layoutPrefix?: string;
   onSelect?: (product: Product) => void;
   className?: string;
+  /** Enlarged widescreen card presentation matching Collection showcase cards */
+  large?: boolean;
 }
 
 /**
@@ -29,6 +31,7 @@ export function ProductCard({
   layoutPrefix = "catalog",
   onSelect,
   className,
+  large = false,
 }: ProductCardProps) {
   const prefersReducedMotion = useReducedMotion();
   const { editMode } = useAuth();
@@ -92,7 +95,10 @@ export function ProductCard({
         {/* Shared-element Media Wrapper (static thumbnail only) */}
         <motion.div
           layoutId={prefersReducedMotion ? undefined : `${layoutPrefix}-media-${product.slug}`}
-          className="relative aspect-square w-full bg-surface-2/65 overflow-hidden flex items-center justify-center p-6 select-none [-webkit-touch-callout:none]"
+          className={cn(
+            "relative w-full bg-surface-2/65 overflow-hidden flex items-center justify-center p-6 select-none [-webkit-touch-callout:none]",
+            large ? "aspect-[16/9]" : "aspect-square"
+          )}
           onContextMenu={(e) => e.preventDefault()}
           draggable={false}
           onDragStart={(e) => e.preventDefault()}
@@ -160,11 +166,21 @@ export function ProductCard({
               )}
             </div>
 
-            <h3 className="text-lg font-bold text-text mt-1.5 group-hover:text-accent transition-colors line-clamp-1">
+            <h3
+              className={cn(
+                "font-extrabold text-text mt-2 group-hover:text-accent transition-colors",
+                large ? "text-xl sm:text-2xl leading-snug" : "text-lg line-clamp-1"
+              )}
+            >
               {product.name}
             </h3>
 
-            <p className="text-xs text-text-muted mt-1.5 line-clamp-2 leading-relaxed">
+            <p
+              className={cn(
+                "text-text-muted mt-2 leading-relaxed",
+                large ? "text-sm line-clamp-3" : "text-xs line-clamp-2"
+              )}
+            >
               {translateProductDescription(product.slug, product.description)}
             </p>
           </div>
@@ -180,7 +196,7 @@ export function ProductCard({
                 </>
               )}
             </div>
-            <span className="font-bold text-accent text-base">
+            <span className={cn("font-extrabold text-accent", large ? "text-xl sm:text-2xl" : "text-base")}>
               {formatPriceLocalized(product.price)}
             </span>
           </div>

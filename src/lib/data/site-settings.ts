@@ -87,6 +87,11 @@ export async function getSiteSettings(): Promise<SiteSettings> {
         ? social.discord
         : mockSiteSettings.social.discord;
 
+    const resolvedYoutube =
+      typeof social?.youtube === "string"
+        ? social.youtube.trim() || undefined
+        : mockSiteSettings.social.youtube;
+
     const resolvedStats =
       Array.isArray(stats) && stats.length > 0 && !isLegacyPlaceholderStats(stats)
         ? stats
@@ -100,6 +105,7 @@ export async function getSiteSettings(): Promise<SiteSettings> {
       stats: resolvedStats,
       social: {
         discord: resolvedDiscord,
+        youtube: resolvedYoutube,
       },
       footer: {
         ...mockSiteSettings.footer,
@@ -108,5 +114,37 @@ export async function getSiteSettings(): Promise<SiteSettings> {
     };
   } catch {
     return mockSiteSettings;
+  }
+}
+
+/**
+ * Reads optional per-product YouTube URL overrides stored in `site_settings`
+ * under key `"product_videos"` (`Record<slug, string>`).
+ * Using `site_settings` avoids requiring a breaking SQL column migration on `products`.
+ */
+export async function getProductVideosMap(): Promise<Record<string, string>> {
+  const supabase = createPublicSupabaseClient();
+  if (!supabase) return {};
+
+  try {
+    const { data, error } = await supabase
+      .from("site_settings")
+      .select("value")
+      .eq("key", "product_videos")
+      .maybeSingle();
+
+    if (error || !data || !data.value || typeof data.value !== "object" || Array.isArray(data.value)) {
+      return {};
+    }
+
+    const result: Record<string, string> = {};
+    for (const [slug, val] of Object.entries(data.value as Record<string, unknown>)) {
+      if (typeof val === "string") {
+        result[slug] = val.trim();
+      }
+    }
+    return result;
+  } catch {
+    return {};
   }
 }

@@ -17,6 +17,7 @@ import {
   X,
   ShieldCheck,
   AlertTriangle,
+  MessageCircle,
 } from "lucide-react";
 import { siteConfig } from "@/config/site";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
@@ -36,6 +37,7 @@ const ADMIN_NAV = [
   { label: "จัดการสินค้า", href: "/admin/products", icon: Box },
   { label: "หมวดหมู่", href: "/admin/categories", icon: FolderTree },
   { label: "คอลเลกชัน (Bundles)", href: "/admin/bundles", icon: Package },
+  { label: "แชทลูกค้า (ทดลอง)", href: "/admin/chat", icon: MessageCircle },
   { label: "เนื้อหาหน้าแรก", href: "/admin/settings", icon: Sliders },
 ];
 

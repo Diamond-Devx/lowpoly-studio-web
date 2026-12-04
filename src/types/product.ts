@@ -32,6 +32,8 @@ export interface Product {
   texture_count?: number;
   price?: number;
   model_url?: string;
+  /** ลิงก์วิดีโอพรีวิวสินค้าบน YouTube (ถ้ามีเฉพาะสินค้าที่ตรงชื่อ) */
+  video_url?: string;
   /** รูปเดี่ยว Stand-alone (ตั้งชื่อลงท้าย 01 เช่น Duck01.jpg) */
   thumbnail_url: string;
   /** รูปรวมหลายมุม (ตั้งชื่อลงท้าย G01 เช่น DuckG01.jpg) */
@@ -77,6 +79,7 @@ export interface SiteSettings {
   stats: StatItem[];
   social: {
     discord: string;
+    youtube?: string;
   };
   footer: {
     tagline: string;

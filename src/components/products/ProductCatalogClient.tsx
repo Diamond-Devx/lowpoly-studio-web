@@ -1,18 +1,40 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import Image from "next/image";
+import Link from "next/link";
 import dynamic from "next/dynamic";
 import { motion, AnimatePresence, LayoutGroup, useReducedMotion } from "framer-motion";
-import { Search, X, Sparkles, ArrowUpDown, RotateCcw, ChevronDown } from "lucide-react";
-import { Category, Product } from "@/types/product";
+import {
+  Search,
+  X,
+  Sparkles,
+  ArrowUpDown,
+  RotateCcw,
+  ChevronDown,
+  Layers,
+  Youtube,
+  ArrowRight,
+  Disc as DiscordIcon,
+  ExternalLink,
+  Eye,
+  Pencil,
+  FolderTree,
+} from "lucide-react";
+import { Bundle, Category, Product } from "@/types/product";
 import { ProductCard } from "@/components/products/ProductCard";
+import { Watermark } from "@/components/ui/Watermark";
 import { cn } from "@/lib/utils";
 import { useLanguage } from "@/context/LanguageContext";
+import { useDiscordModal } from "@/context/DiscordModalContext";
+import { useAuth } from "@/context/AuthContext";
 import {
-  CATALOG_CATEGORIES,
+  DEFAULT_CATALOG_CATEGORIES,
   matchesProductSearch,
-  resolveCatalogCategory,
+  resolveBundleCategorySlug,
+  resolveProductCategorySlug,
 } from "@/lib/product-category";
+import { getDefaultMatchedVideo } from "@/lib/youtube";
 
 const ProductQuickViewModal = dynamic(
   () =>
@@ -24,24 +46,68 @@ const ProductQuickViewModal = dynamic(
 
 type SortOption = "newest" | "name" | "price-asc" | "price-desc";
 
+type CatalogEntry =
+  | {
+      kind: "product";
+      id: string;
+      slug: string;
+      name: string;
+      price?: number;
+      created_at?: string;
+      categorySlug: string;
+      product: Product;
+    }
+  | {
+      kind: "collection";
+      id: string;
+      slug: string;
+      name: string;
+      price?: number;
+      created_at?: string;
+      categorySlug: string;
+      bundle: Bundle;
+    };
+
 interface ProductCatalogClientProps {
   products: Product[];
   categories: Category[];
+  bundles?: Bundle[];
   initialCategory?: string;
   initialQuery?: string;
 }
 
 export function ProductCatalogClient({
   products,
+  categories,
+  bundles = [],
   initialCategory = "all",
   initialQuery = "",
 }: ProductCatalogClientProps) {
   const prefersReducedMotion = useReducedMotion();
-  const { t, translateCategory, translateProductDescription } = useLanguage();
+  const { openDiscordModal } = useDiscordModal();
+  const { editMode } = useAuth();
+  const {
+    t,
+    formatPriceLocalized,
+    translateCategory,
+    translateProductDescription,
+    translateBundleDescription,
+  } = useLanguage();
+
+  // Dynamic category tabs driven directly by Admin Categories (Supabase), defaulting to Fashion & Aura
+  const activeCategories = useMemo(() => {
+    if (categories && categories.length > 0) {
+      return [...categories]
+        .sort((a, b) => a.sort_order - b.sort_order)
+        .map((c) => ({ slug: c.slug.toLowerCase().trim(), label: c.name }));
+    }
+    return DEFAULT_CATALOG_CATEGORIES.map((c) => ({ slug: c.slug, label: c.label }));
+  }, [categories]);
+
   const [searchQuery, setSearchQuery] = useState(initialQuery);
   const [selectedCategory, setSelectedCategory] = useState<string>(() => {
-    const normalized = initialCategory.toLowerCase();
-    return normalized === "fashion" || normalized === "models" ? normalized : "all";
+    const normalized = initialCategory.toLowerCase().trim();
+    return normalized || "all";
   });
   const [sortBy, setSortBy] = useState<SortOption>("newest");
   const [activeSlug, setActiveSlug] = useState<string | null>(null);
@@ -54,32 +120,72 @@ export function ProductCatalogClient({
     { id: "price-desc", label: t.catalog.sortPriceDesc },
   ];
 
+  // Combine published collections + standalone published products (deduplicating matching slugs)
+  const allEntries = useMemo<CatalogEntry[]>(() => {
+    const bundleSlugs = new Set(bundles.map((b) => b.slug));
+    const collectionEntries: CatalogEntry[] = bundles.map((bundle) => ({
+      kind: "collection",
+      id: `bundle-${bundle.id}`,
+      slug: bundle.slug,
+      name: bundle.name,
+      price: bundle.price,
+      created_at: bundle.created_at,
+      categorySlug: resolveBundleCategorySlug(bundle, categories),
+      bundle,
+    }));
+    const productEntries: CatalogEntry[] = products
+      .filter((p) => !bundleSlugs.has(p.slug))
+      .map((product) => ({
+        kind: "product",
+        id: product.id,
+        slug: product.slug,
+        name: product.name,
+        price: product.price,
+        created_at: product.created_at,
+        categorySlug: resolveProductCategorySlug(product),
+        product,
+      }));
+    return [...collectionEntries, ...productEntries];
+  }, [bundles, products, categories]);
+
   const handleOpenProduct = (product: Product) => {
     setModalLoaded(true);
     setActiveSlug(product.slug);
   };
 
-  // Pick up optional ?category= or ?q= from deep links (e.g. breadcrumbs) without forcing dynamic SSR
   useEffect(() => {
     if (typeof window === "undefined") return;
     const params = new URLSearchParams(window.location.search);
-    const cat = params.get("category")?.toLowerCase();
+    const cat = params.get("category")?.toLowerCase().trim();
     const q = params.get("q");
-    if (cat && CATALOG_CATEGORIES.some((c) => c.slug === cat)) {
+    if (cat && activeCategories.some((c) => c.slug === cat)) {
       setSelectedCategory(cat);
     }
     if (q) {
       setSearchQuery(q);
     }
-  }, []);
+  }, [activeCategories]);
 
-  const filteredProducts = useMemo(() => {
-    const matched = products.filter((product) => {
-      if (selectedCategory !== "all" && resolveCatalogCategory(product) !== selectedCategory) {
+  const filteredEntries = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+
+    const matched = allEntries.filter((entry) => {
+      if (selectedCategory !== "all" && entry.categorySlug !== selectedCategory) {
         return false;
       }
+
+      if (entry.kind === "collection") {
+        if (q) {
+          const childNames = (entry.bundle.products || []).map((p) => p.name).join(" ");
+          const localizedDesc = translateBundleDescription(entry.bundle.slug, entry.bundle.description);
+          const haystack = `${entry.bundle.name} ${entry.bundle.slug} ${entry.bundle.description} ${localizedDesc} ${childNames} ${entry.categorySlug} collection คอลเลกชัน`.toLowerCase();
+          if (!haystack.includes(q)) return false;
+        }
+        return true;
+      }
+
       if (
-        !matchesProductSearch(product, searchQuery, {
+        !matchesProductSearch(entry.product, searchQuery, {
           translateCategory,
           translateProductDescription,
         })
@@ -105,13 +211,22 @@ export function ProductCatalogClient({
       }
     });
   }, [
-    products,
+    allEntries,
     searchQuery,
     selectedCategory,
     sortBy,
     translateCategory,
     translateProductDescription,
+    translateBundleDescription,
   ]);
+
+  const filteredStandaloneProducts = useMemo(
+    () =>
+      filteredEntries
+        .filter((e): e is Extract<CatalogEntry, { kind: "product" }> => e.kind === "product")
+        .map((e) => e.product),
+    [filteredEntries]
+  );
 
   const hasActiveFilters = searchQuery.trim() !== "" || selectedCategory !== "all";
 
@@ -125,7 +240,7 @@ export function ProductCatalogClient({
     <LayoutGroup id="catalog-products">
       <div className="relative pt-28 pb-24 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
         {/* Background Glow */}
-        <div className="absolute top-8 left-1/2 -translate-x-1/2 w-[840px] h-[460px] ambient-glow-soft pointer-events-none -z-10" />
+        <div className="absolute top-8 left-1/2 -translate-x-1/2 w-[880px] h-[480px] ambient-glow-soft pointer-events-none -z-10" />
 
         {/* Page Header */}
         <div className="mb-10 flex flex-col md:flex-row md:items-end justify-between gap-4">
@@ -143,17 +258,37 @@ export function ProductCatalogClient({
             </p>
           </div>
 
-          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-surface-2/80 border border-border text-xs text-text-muted self-start md:self-auto">
-            <span>{t.catalog.showingPrefix}</span>
-            <span className="font-bold text-accent font-mono">{filteredProducts.length}</span>
-            <span>
-              {t.catalog.showingOf} {products.length} {t.catalog.showingUnit}
-            </span>
+          <div className="flex flex-wrap items-center gap-2.5 self-start md:self-auto">
+            {editMode && (
+              <>
+                <Link
+                  href="/admin/categories"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-surface-2 hover:bg-surface border border-accent/40 text-xs font-semibold text-accent transition-colors"
+                >
+                  <FolderTree className="w-3.5 h-3.5" />
+                  <span>จัดการหมวดหมู่</span>
+                </Link>
+                <Link
+                  href="/admin/bundles"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-accent hover:bg-accent-hover text-xs font-semibold text-white shadow-glow transition-colors"
+                >
+                  <Pencil className="w-3.5 h-3.5" />
+                  <span>จัดการคอลเลกชัน</span>
+                </Link>
+              </>
+            )}
+            <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-surface-2/80 border border-border text-xs text-text-muted">
+              <span>{t.catalog.showingPrefix}</span>
+              <span className="font-bold text-accent font-mono">{filteredEntries.length}</span>
+              <span>
+                {t.catalog.showingOf} {allEntries.length} {t.catalog.showingUnit}
+              </span>
+            </div>
           </div>
         </div>
 
-        {/* Search & Sort Bar + Category Chips */}
-        <div className="glass-card rounded-card-lg p-4 sm:p-5 mb-6 flex flex-col gap-4">
+        {/* Search & Sort Bar + Dynamic Category Chips (All / Fashion / Aura + Admin custom categories) */}
+        <div className="glass-card rounded-card-lg p-4 sm:p-5 mb-8 flex flex-col gap-4">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 items-center">
             {/* Search Box */}
             <div className="lg:col-span-8 relative">
@@ -197,7 +332,7 @@ export function ProductCatalogClient({
             </div>
           </div>
 
-          {/* Category Chips (All / Fashion / Models only) */}
+          {/* Category Chips: All | Fashion | Aura (+ any Admin-configured categories) */}
           <div className="flex items-center gap-2 overflow-x-auto pb-1 -mb-1">
             <button
               type="button"
@@ -217,13 +352,13 @@ export function ProductCatalogClient({
                 />
               )}
               <span className="relative z-10">
-                {t.catalog.allCategories} ({products.length})
+                {t.catalog.allCategories} ({allEntries.length})
               </span>
             </button>
 
-            {CATALOG_CATEGORIES.map((cat) => {
+            {activeCategories.map((cat) => {
               const active = selectedCategory === cat.slug;
-              const count = products.filter((p) => resolveCatalogCategory(p) === cat.slug).length;
+              const count = allEntries.filter((entry) => entry.categorySlug === cat.slug).length;
               return (
                 <button
                   key={cat.slug}
@@ -264,21 +399,202 @@ export function ProductCatalogClient({
           </div>
         </div>
 
-        {/* Product Grid or Empty State */}
-        {filteredProducts.length > 0 ? (
+        {/* Large Collection-Style 2-Column Showcase Grid */}
+        {filteredEntries.length > 0 ? (
           <motion.div
             layout={!prefersReducedMotion}
-            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8"
+            className="grid grid-cols-1 lg:grid-cols-2 gap-8"
           >
             <AnimatePresence mode="popLayout">
-              {filteredProducts.map((product) => (
-                <ProductCard
-                  key={product.id}
-                  product={product}
-                  layoutPrefix="catalog"
-                  onSelect={handleOpenProduct}
-                />
-              ))}
+              {filteredEntries.map((entry) => {
+                if (entry.kind === "product") {
+                  return (
+                    <ProductCard
+                      key={entry.id}
+                      product={entry.product}
+                      layoutPrefix="catalog"
+                      onSelect={handleOpenProduct}
+                      large
+                    />
+                  );
+                }
+
+                const { bundle } = entry;
+                const items = bundle.products || [];
+                const individualSum = items.reduce((sum, p) => sum + (p.price || 0), 0);
+                const savings =
+                  bundle.price && individualSum > bundle.price ? individualSum - bundle.price : 0;
+                const coverSrc =
+                  bundle.cover_url ||
+                  items[0]?.group_image_url ||
+                  items[0]?.thumbnail_url ||
+                  "/images/placeholders/cap.svg";
+                const matchedVideo = getDefaultMatchedVideo(bundle.slug, bundle.name);
+                const detailHref = `/collections/${bundle.slug}`;
+
+                return (
+                  <motion.article
+                    key={entry.id}
+                    layout={!prefersReducedMotion}
+                    initial={prefersReducedMotion ? { opacity: 1 } : { opacity: 0, y: 20 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.96 }}
+                    transition={{ duration: prefersReducedMotion ? 0.01 : 0.32, ease: [0.16, 1, 0.3, 1] }}
+                    whileHover={prefersReducedMotion ? undefined : { y: -5 }}
+                    className="group relative rounded-card-lg bg-surface/80 border border-border hover:border-accent/50 hover:shadow-glow transition-all duration-300 overflow-hidden flex flex-col"
+                  >
+                    {editMode && (
+                      <Link
+                        href="/admin/bundles"
+                        className="absolute top-4 right-4 z-30 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-accent hover:bg-accent-hover text-white text-xs font-semibold shadow-glow border border-white/20 transition-transform hover:scale-105"
+                      >
+                        <Pencil className="w-3.5 h-3.5" />
+                        <span>แก้ไขชุดนี้</span>
+                      </Link>
+                    )}
+
+                    {/* Large 16:9 Widescreen Cover -> Click to enter Collection Detail */}
+                    <Link
+                      href={detailHref}
+                      className="relative aspect-[16/9] w-full bg-surface-2/70 overflow-hidden flex items-center justify-center p-5 select-none [-webkit-touch-callout:none] focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                      onContextMenu={(e) => e.preventDefault()}
+                    >
+                      <div className="absolute inset-0 bg-radial-hero opacity-30 pointer-events-none" />
+                      <div className="relative w-full h-full transition-transform duration-500 group-hover:scale-105 motion-reduce:transform-none pointer-events-none">
+                        <Image
+                          src={coverSrc}
+                          alt={bundle.name}
+                          fill
+                          draggable={false}
+                          className="object-contain"
+                          sizes="(max-width: 1024px) 100vw, 50vw"
+                        />
+                      </div>
+
+                      {/* Top-left item count badge */}
+                      <div className="absolute top-4 left-4 z-20 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-surface/85 backdrop-blur-md border border-border text-xs font-medium text-text">
+                        <Layers className="w-3.5 h-3.5 text-accent" />
+                        <span>
+                          {items.length} {t.collections.itemsInBundle}
+                        </span>
+                      </div>
+
+                      {/* Top-right category / savings / view cue */}
+                      {!editMode && (
+                        savings > 0 ? (
+                          <div className="absolute top-4 right-4 z-20 px-3 py-1 rounded-full bg-accent text-white text-xs font-bold shadow-glow">
+                            {t.collections.savePrefix} {formatPriceLocalized(savings)}
+                          </div>
+                        ) : (
+                          <div className="absolute top-4 right-4 z-20 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-surface/85 backdrop-blur-md border border-border text-xs font-medium text-text-muted group-hover:text-accent group-hover:border-accent/40 transition-colors">
+                            <Eye className="w-3.5 h-3.5 text-accent" />
+                            <span>{t.collections.viewInsideItems}</span>
+                          </div>
+                        )
+                      )}
+
+                      <Watermark overlayOnly />
+                    </Link>
+
+                    {/* Large Easy-to-Read Info & Actions */}
+                    <div className="p-6 sm:p-7 flex-1 flex flex-col justify-between gap-5">
+                      <div>
+                        <div className="flex items-center gap-2 mb-2.5">
+                          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-accent/10 border border-accent/25 text-[11px] font-semibold text-accent uppercase tracking-wider">
+                            {translateCategory(entry.categorySlug, entry.categorySlug)}
+                          </span>
+                          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-surface-2 border border-border text-[11px] font-medium text-text-muted uppercase tracking-wider">
+                            {t.collections.collectionBadge}
+                          </span>
+                        </div>
+
+                        <div className="flex items-start justify-between gap-4">
+                          <Link
+                            href={detailHref}
+                            className="text-xl sm:text-2xl font-extrabold text-text tracking-tight group-hover:text-accent transition-colors leading-snug"
+                          >
+                            {bundle.name}
+                          </Link>
+                          <div className="text-right shrink-0">
+                            {savings > 0 && (
+                              <span className="block text-xs text-text-muted line-through">
+                                {formatPriceLocalized(individualSum)}
+                              </span>
+                            )}
+                            <span className="text-xl sm:text-2xl font-extrabold text-accent">
+                              {bundle.price !== undefined
+                                ? formatPriceLocalized(bundle.price)
+                                : t.product.inquirePrice}
+                            </span>
+                          </div>
+                        </div>
+
+                        <p className="mt-3 text-sm text-text-muted leading-relaxed line-clamp-3">
+                          {translateBundleDescription(bundle.slug, bundle.description)}
+                        </p>
+                      </div>
+
+                      {/* Clean Action Bar */}
+                      <div className="pt-4 border-t border-border flex flex-col gap-2.5">
+                        <Link
+                          href={detailHref}
+                          className="w-full h-11 rounded-full bg-accent hover:bg-accent-hover text-white text-sm font-semibold shadow-glow flex items-center justify-center gap-2 transition-colors"
+                        >
+                          <Layers className="w-4 h-4" />
+                          <span>
+                            {t.collections.viewDetailsAndItems}
+                            {items.length > 0
+                              ? ` (${items.length} ${t.collections.itemsUnitShort})`
+                              : ""}
+                          </span>
+                          <ArrowRight className="w-4 h-4" />
+                        </Link>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              openDiscordModal({
+                                name: `[Bundle] ${bundle.name}`,
+                                slug: bundle.slug,
+                                price: bundle.price,
+                                urlPath: detailHref,
+                              })
+                            }
+                            className="h-10 px-4 rounded-full bg-surface-2 hover:bg-surface border border-border hover:border-accent/40 text-xs font-semibold text-text hover:text-accent flex items-center justify-center gap-2 transition-colors"
+                          >
+                            <DiscordIcon className="w-4 h-4 text-accent" />
+                            <span>{t.collections.orderDiscordShort}</span>
+                          </button>
+
+                          {matchedVideo ? (
+                            <a
+                              href={matchedVideo.url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="h-10 px-4 rounded-full bg-surface-2 hover:bg-red-500/15 border border-border hover:border-red-500/45 text-xs font-semibold text-text hover:text-red-300 flex items-center justify-center gap-2 transition-colors"
+                            >
+                              <Youtube className="w-4 h-4 text-red-400" />
+                              <span>
+                                {t.youtube.clipPrefix} ({matchedVideo.duration})
+                              </span>
+                              <ExternalLink className="w-3 h-3 opacity-70" />
+                            </a>
+                          ) : (
+                            <Link
+                              href={detailHref}
+                              className="h-10 px-4 rounded-full bg-surface-2 hover:bg-surface border border-border hover:border-accent/40 text-xs font-semibold text-text-muted hover:text-text flex items-center justify-center gap-2 transition-colors"
+                            >
+                              <span>{t.collections.viewInsideItems}</span>
+                              <ArrowRight className="w-3.5 h-3.5" />
+                            </Link>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  </motion.article>
+                );
+              })}
             </AnimatePresence>
           </motion.div>
         ) : (
@@ -299,10 +615,10 @@ export function ProductCatalogClient({
           </div>
         )}
 
-        {/* Shared-Element 3D Product Quick-View Modal (lazy-loaded on first click) */}
+        {/* Shared-Element 3D Product Quick-View Modal (for standalone products) */}
         {modalLoaded && (
           <ProductQuickViewModal
-            products={filteredProducts}
+            products={filteredStandaloneProducts}
             activeSlug={activeSlug}
             layoutPrefix="catalog"
             onSelectSlug={setActiveSlug}

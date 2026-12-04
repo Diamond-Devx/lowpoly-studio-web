@@ -20,6 +20,9 @@ import {
   Box,
   X,
   Crosshair,
+  Lock,
+  Play,
+  Pause,
 } from "lucide-react";
 import {
   FIVEM_ATTACH_PRESETS,
@@ -28,7 +31,7 @@ import {
   Vec3,
   buildFiveMAttachLuaSnippet,
   getAttachPresetById,
-  inferDefaultAttachPreset,
+  resolveProductPedPlacement,
 } from "@/lib/fivem/attach-presets";
 import {
   FiveMPedStyle,
@@ -94,12 +97,13 @@ export function FiveMPedPreviewViewer({
   className,
   compact = false,
 }: FiveMPedPreviewViewerProps) {
-  const { locale } = useLanguage();
+  const { locale, t } = useLanguage();
   const isThai = locale === "th";
+  const isRu = locale === "ru";
 
-  const initialSlot = useMemo(
+  const placement = useMemo(
     () =>
-      inferDefaultAttachPreset({
+      resolveProductPedPlacement({
         name: productName,
         slug: productSlug,
         tags: productTags,
@@ -112,12 +116,14 @@ export function FiveMPedPreviewViewer({
     defaultGender === "female" ? "female" : "male"
   );
   const [pedStyle, setPedStyle] = useState<FiveMPedStyle>("street");
-  const [slotId, setSlotId] = useState<FiveMAttachSlotId>(initialSlot);
+  const [slotId, setSlotId] = useState<FiveMAttachSlotId>(placement.slotId);
   const [scalePct, setScalePct] = useState<number>(100);
   const [offsetCm, setOffsetCm] = useState<Vec3>({ x: 0, y: 0, z: 0 });
   const [rotYDeg, setRotYDeg] = useState<number>(0);
-  const [showBoneMarker, setShowBoneMarker] = useState<boolean>(true);
+  const [showBoneMarker, setShowBoneMarker] = useState<boolean>(!placement.locked);
   const [autoRotate, setAutoRotate] = useState<boolean>(false);
+  const [playAnimation, setPlayAnimation] = useState<boolean>(true);
+  const [hasBakedAnimation, setHasBakedAnimation] = useState<boolean>(false);
   const [showTunePanel, setShowTunePanel] = useState<boolean>(false);
   const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
   const [copiedLua, setCopiedLua] = useState<boolean>(false);
@@ -137,6 +143,12 @@ export function FiveMPedPreviewViewer({
   const pedestalRef = useRef<THREE.Group | null>(null);
   const boneMarkerRef = useRef<THREE.Group | null>(null);
   const propAnchorRef = useRef<THREE.Group | null>(null);
+  const propMotionGroupRef = useRef<THREE.Group | null>(null);
+  const animationMixerRef = useRef<THREE.AnimationMixer | null>(null);
+  const playAnimationRef = useRef<boolean>(true);
+  const proceduralMotionRef = useRef(placement.proceduralMotion);
+  playAnimationRef.current = playAnimation;
+  proceduralMotionRef.current = placement.proceduralMotion;
   const rawPropMetricsRef = useRef<{
     maxDim: number;
     center: THREE.Vector3;
@@ -156,15 +168,42 @@ export function FiveMPedPreviewViewer({
 
   const activePreset = useMemo(() => getAttachPresetById(slotId), [slotId]);
 
-  // Reset slot when switching product
+  // Reset slot & aim initial camera cleanly when switching product
   useEffect(() => {
-    setSlotId(initialSlot);
+    setSlotId(placement.slotId);
+    setShowBoneMarker(!placement.locked);
     setScalePct(100);
     setOffsetCm({ x: 0, y: 0, z: 0 });
     setRotYDeg(0);
     if (defaultGender === "female") setPedVariant("female");
     else if (defaultGender === "male") setPedVariant("male");
-  }, [initialSlot, defaultGender, modelUrl]);
+
+    if (placement.initialCamera === "back_3q") {
+      cameraLerpRef.current = {
+        active: true,
+        targetPos: new THREE.Vector3(-0.65, 1.36, -2.15),
+        targetLook: new THREE.Vector3(0, 1.24, -0.12),
+      };
+    } else if (placement.initialCamera === "focus") {
+      const preset = getAttachPresetById(placement.slotId);
+      const anchor = defaultGender === "female" ? preset.femaleAnchor : preset.maleAnchor;
+      cameraLerpRef.current = {
+        active: true,
+        targetPos: new THREE.Vector3(
+          anchor.x + preset.focusCameraOffset.x,
+          anchor.y + preset.focusCameraOffset.y,
+          anchor.z + preset.focusCameraOffset.z
+        ),
+        targetLook: new THREE.Vector3(anchor.x, anchor.y + 0.06, anchor.z),
+      };
+    } else {
+      cameraLerpRef.current = {
+        active: true,
+        targetPos: new THREE.Vector3(0.45, 1.25, 2.5),
+        targetLook: new THREE.Vector3(0, 0.95, 0),
+      };
+    }
+  }, [placement, defaultGender, modelUrl]);
 
   const animateCameraTo = useCallback((pos: Vec3, look: Vec3) => {
     cameraLerpRef.current = {
@@ -332,6 +371,34 @@ export function FiveMPedPreviewViewer({
       if (!isInViewRef.current) return;
 
       const dt = Math.min(clock.getDelta(), 0.05);
+      const elapsed = clock.elapsedTime;
+
+      // Advance baked glTF AnimationMixer (from Blender .glb exports)
+      if (animationMixerRef.current && playAnimationRef.current) {
+        animationMixerRef.current.update(dt);
+      } else if (propMotionGroupRef.current) {
+        // Subtle procedural motion fallback for glowing wings / halo / orbit previews
+        const motion = proceduralMotionRef.current;
+        const mg = propMotionGroupRef.current;
+        if (playAnimationRef.current && motion === "wing_flap") {
+          const beat = Math.sin(elapsed * 2.6);
+          mg.scale.set(1 + beat * 0.045, 1 + Math.cos(elapsed * 2.6) * 0.015, 1 - beat * 0.05);
+          mg.position.set(0, Math.sin(elapsed * 2.6) * 0.012, 0);
+          mg.rotation.set(beat * 0.04, 0, 0);
+        } else if (playAnimationRef.current && motion === "halo_spin") {
+          mg.scale.set(1, 1, 1);
+          mg.position.set(0, Math.sin(elapsed * 2.2) * 0.015, 0);
+          mg.rotation.set(0, elapsed * 0.85, 0);
+        } else if (playAnimationRef.current && motion === "orbit_spin") {
+          mg.scale.set(1, 1, 1);
+          mg.position.set(0, Math.sin(elapsed * 1.8) * 0.02, 0);
+          mg.rotation.set(0, elapsed * 0.75, 0);
+        } else {
+          mg.scale.set(1, 1, 1);
+          mg.position.set(0, 0, 0);
+          mg.rotation.set(0, 0, 0);
+        }
+      }
 
       // Pulse bone marker subtly
       if (boneMarkerRef.current && boneMarkerRef.current.visible) {
@@ -373,6 +440,9 @@ export function FiveMPedPreviewViewer({
       pedestalRef.current = null;
       boneMarkerRef.current = null;
       propAnchorRef.current = null;
+      propMotionGroupRef.current = null;
+      animationMixerRef.current?.stopAllAction();
+      animationMixerRef.current = null;
       rawPropMetricsRef.current = null;
     };
   }, []);
@@ -538,7 +608,12 @@ export function FiveMPedPreviewViewer({
     setIsLoading(true);
     setLoadError(false);
 
-    // Clear previous prop model
+    // Clear previous prop model & animation mixer
+    animationMixerRef.current?.stopAllAction();
+    animationMixerRef.current = null;
+    propMotionGroupRef.current = null;
+    setHasBakedAnimation(false);
+
     while (anchorGroup.children.length > 0) {
       const child = anchorGroup.children[0];
       anchorGroup.remove(child);
@@ -577,9 +652,21 @@ export function FiveMPedPreviewViewer({
 
         const maxDim = Math.max(size.x, size.y, size.z, 0.001);
 
-        const pivot = new THREE.Group();
-        pivot.add(model);
-        anchorGroup.add(pivot);
+        const motionGroup = new THREE.Group();
+        motionGroup.name = "fivem-prop-motion";
+        motionGroup.add(model);
+        anchorGroup.add(motionGroup);
+        propMotionGroupRef.current = motionGroup;
+
+        // Play baked Blender / glTF animations automatically if present
+        if (gltf.animations && gltf.animations.length > 0) {
+          const mixer = new THREE.AnimationMixer(model);
+          for (const clip of gltf.animations) {
+            mixer.clipAction(clip).play();
+          }
+          animationMixerRef.current = mixer;
+          setHasBakedAnimation(true);
+        }
 
         rawPropMetricsRef.current = {
           maxDim,
@@ -615,10 +702,11 @@ export function FiveMPedPreviewViewer({
 
     const anchorPos =
       pedVariant === "female" ? activePreset.femaleAnchor : activePreset.maleAnchor;
+    const extra = placement.extraOffset || { x: 0, y: 0, z: 0 };
 
-    const finalX = anchorPos.x + offsetCm.x / 100;
-    const finalY = anchorPos.y + offsetCm.y / 100;
-    const finalZ = anchorPos.z + offsetCm.z / 100;
+    const finalX = anchorPos.x + extra.x + offsetCm.x / 100;
+    const finalY = anchorPos.y + extra.y + offsetCm.y / 100;
+    const finalZ = anchorPos.z + extra.z + offsetCm.z / 100;
 
     anchorGroup.position.set(finalX, finalY, finalZ);
     anchorGroup.rotation.set(
@@ -634,7 +722,11 @@ export function FiveMPedPreviewViewer({
 
     const metrics = rawPropMetricsRef.current;
     if (metrics) {
-      const targetScale = (activePreset.defaultTargetSize * (scalePct / 100)) / metrics.maxDim;
+      const baseTargetSize =
+        placement.slotId === activePreset.id && placement.targetSizeMeters
+          ? placement.targetSizeMeters
+          : activePreset.defaultTargetSize;
+      const targetScale = (baseTargetSize * (scalePct / 100)) / metrics.maxDim;
       metrics.innerModel.scale.setScalar(targetScale);
 
       const offsetY =
@@ -648,7 +740,7 @@ export function FiveMPedPreviewViewer({
         -metrics.center.z * targetScale
       );
     }
-  }, [activePreset, pedVariant, scalePct, offsetCm, rotYDeg, showBoneMarker, isLoading]);
+  }, [activePreset, placement, pedVariant, scalePct, offsetCm, rotYDeg, showBoneMarker, isLoading]);
 
   // Track fullscreen
   useEffect(() => {
@@ -988,7 +1080,9 @@ export function FiveMPedPreviewViewer({
           <span className="text-xs text-text-muted font-medium">
             {isThai
               ? "กำลังโหลดตัวละคร FiveM และโมเดล 3D..."
-              : "Loading FiveM character & 3D model..."}
+              : isRu
+                ? "Загрузка персонажа FiveM и 3D-модели..."
+                : "Loading FiveM character & 3D model..."}
           </span>
         </div>
       )}
@@ -1016,34 +1110,65 @@ export function FiveMPedPreviewViewer({
 
       {/* Bottom Area: Slot Selector Strip + Camera / Action Toolbar */}
       <div className="absolute bottom-3 inset-x-3 z-20 flex flex-col gap-2">
-        {/* Scrollable FiveM Attachment Slots */}
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 [&::-webkit-scrollbar]:hidden [scrollbar-width:none]">
-          <div className="inline-flex items-center gap-1 px-2 py-1 rounded-xl bg-surface/85 backdrop-blur-md border border-border shadow-lg">
-            <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-text-muted px-1.5 shrink-0">
-              <Crosshair className="w-3 h-3 text-accent" />
-              <span className="hidden sm:inline">{isThai ? "ตำแหน่งติด:" : "Slot:"}</span>
-            </span>
-            {FIVEM_ATTACH_PRESETS.map((preset) => {
-              const active = preset.id === slotId;
-              return (
-                <button
-                  key={preset.id}
-                  type="button"
-                  onClick={() => handleSelectSlot(preset.id)}
-                  title={`${isThai ? preset.labelTh : preset.labelEn} (${preset.boneName})`}
-                  className={cn(
-                    "px-2.5 py-1 rounded-lg text-[11px] font-medium whitespace-nowrap transition-colors",
-                    active
-                      ? "bg-accent text-white shadow-glow"
-                      : "bg-surface-2/80 text-text-muted hover:text-text hover:bg-surface-2"
-                  )}
-                >
-                  {isThai ? preset.shortTh : preset.shortEn}
-                </button>
-              );
-            })}
+        {/* Locked Bone Badge OR Scrollable FiveM Attachment Slots */}
+        {placement.locked ? (
+          <div className="flex items-center justify-between gap-2 px-3 py-1.5 rounded-xl bg-surface/88 backdrop-blur-md border border-accent/35 shadow-lg text-[11px]">
+            <div className="inline-flex items-center gap-1.5 text-text font-semibold truncate">
+              <Lock className="w-3.5 h-3.5 text-accent shrink-0" />
+              <span className="truncate">
+                {t.pedViewer.lockedSlotPrefix}{" "}
+                {isThai ? activePreset.labelTh : activePreset.labelEn}
+              </span>
+            </div>
+            {(hasBakedAnimation || placement.proceduralMotion) && (
+              <button
+                type="button"
+                onClick={() => setPlayAnimation((prev) => !prev)}
+                className={cn(
+                  "shrink-0 inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg border text-[11px] font-semibold transition-colors",
+                  playAnimation
+                    ? "bg-accent/20 border-accent/45 text-accent"
+                    : "bg-surface-2 border-border text-text-muted hover:text-text"
+                )}
+              >
+                {playAnimation ? (
+                  <Pause className="w-3 h-3" />
+                ) : (
+                  <Play className="w-3 h-3" />
+                )}
+                <span>{playAnimation ? t.pedViewer.animationOn : t.pedViewer.animationOff}</span>
+              </button>
+            )}
           </div>
-        </div>
+        ) : (
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 [&::-webkit-scrollbar]:hidden [scrollbar-width:none]">
+            <div className="inline-flex items-center gap-1 px-2 py-1 rounded-xl bg-surface/85 backdrop-blur-md border border-border shadow-lg">
+              <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-text-muted px-1.5 shrink-0">
+                <Crosshair className="w-3 h-3 text-accent" />
+                <span className="hidden sm:inline">{isThai ? "ตำแหน่งติด:" : "Slot:"}</span>
+              </span>
+              {FIVEM_ATTACH_PRESETS.map((preset) => {
+                const active = preset.id === slotId;
+                return (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    onClick={() => handleSelectSlot(preset.id)}
+                    title={`${isThai ? preset.labelTh : preset.labelEn} (${preset.boneName})`}
+                    className={cn(
+                      "px-2.5 py-1 rounded-lg text-[11px] font-medium whitespace-nowrap transition-colors",
+                      active
+                        ? "bg-accent text-white shadow-glow"
+                        : "bg-surface-2/80 text-text-muted hover:text-text hover:bg-surface-2"
+                    )}
+                  >
+                    {isThai ? preset.shortTh : preset.shortEn}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
 
         {/* Camera Quick Views + Utility Controls */}
         <div
@@ -1059,35 +1184,35 @@ export function FiveMPedPreviewViewer({
               className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-accent/15 hover:bg-accent/25 border border-accent/35 text-accent text-[11px] font-semibold whitespace-nowrap transition-colors"
             >
               <Focus className="w-3.5 h-3.5" />
-              <span>{isThai ? "ซูมจุดติด" : "Focus Slot"}</span>
+              <span>{isThai ? "ซูมจุดติด" : isRu ? "Фокус" : "Focus Slot"}</span>
             </button>
             <button
               type="button"
               onClick={handleFullBodyView}
               className="px-2.5 py-1 rounded-lg bg-surface-2 hover:bg-surface border border-border text-[11px] font-medium text-text-muted hover:text-text whitespace-nowrap transition-colors"
             >
-              {isThai ? "ทั้งตัว" : "Full Body"}
+              {isThai ? "ทั้งตัว" : isRu ? "В полный рост" : "Full Body"}
             </button>
             <button
               type="button"
               onClick={() => handleCameraPreset("front")}
               className="hidden sm:inline-block px-2 py-1 rounded-lg bg-surface-2 hover:bg-surface border border-border text-[11px] text-text-muted hover:text-text transition-colors"
             >
-              {isThai ? "หน้า" : "Front"}
+              {isThai ? "หน้า" : isRu ? "Спереди" : "Front"}
             </button>
             <button
               type="button"
               onClick={() => handleCameraPreset("side")}
               className="hidden sm:inline-block px-2 py-1 rounded-lg bg-surface-2 hover:bg-surface border border-border text-[11px] text-text-muted hover:text-text transition-colors"
             >
-              {isThai ? "ข้าง" : "Side"}
+              {isThai ? "ข้าง" : isRu ? "Сбоку" : "Side"}
             </button>
             <button
               type="button"
               onClick={() => handleCameraPreset("back")}
               className="hidden sm:inline-block px-2 py-1 rounded-lg bg-surface-2 hover:bg-surface border border-border text-[11px] text-text-muted hover:text-text transition-colors"
             >
-              {isThai ? "หลัง" : "Back"}
+              {isThai ? "หลัง" : isRu ? "Сзади" : "Back"}
             </button>
           </div>
 

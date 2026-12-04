@@ -38,6 +38,7 @@ export function SiteSettingsManager({ initialSettings }: { initialSettings: Site
         ...settings,
         social: {
           discord: settings.social.discord,
+          youtube: settings.social.youtube?.trim() || "",
         },
       });
       if (!res.ok) {
@@ -246,6 +247,21 @@ export function SiteSettingsManager({ initialSettings }: { initialSettings: Site
                   social: { ...prev.social, discord: e.target.value },
                 }))
               }
+              className="w-full h-10 rounded-xl bg-surface-2 border border-border px-3 text-sm font-mono text-text focus:outline-none focus:border-accent"
+            />
+          </div>
+          <div>
+            <label className="block text-xs text-text-muted mb-1">YouTube Channel URL</label>
+            <input
+              type="url"
+              value={settings.social.youtube || ""}
+              onChange={(e) =>
+                setSettings((prev) => ({
+                  ...prev,
+                  social: { ...prev.social, youtube: e.target.value },
+                }))
+              }
+              placeholder="https://www.youtube.com/@lowpolystudio_fivem"
               className="w-full h-10 rounded-xl bg-surface-2 border border-border px-3 text-sm font-mono text-text focus:outline-none focus:border-accent"
             />
           </div>

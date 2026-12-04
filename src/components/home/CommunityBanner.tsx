@@ -1,14 +1,16 @@
 "use client";
 
-import { Disc as DiscordIcon, ArrowRight, ShieldCheck, Zap } from "lucide-react";
+import { Disc as DiscordIcon, ArrowRight, ShieldCheck, Zap, Youtube } from "lucide-react";
+import { siteConfig } from "@/config/site";
 import { Button } from "@/components/ui/Button";
 import { ScrollReveal } from "@/components/ui/ScrollReveal";
 import { useDiscordModal } from "@/context/DiscordModalContext";
 import { useLanguage } from "@/context/LanguageContext";
 
-export function CommunityBanner() {
+export function CommunityBanner({ youtubeUrl }: { youtubeUrl?: string } = {}) {
   const { openDiscordModal } = useDiscordModal();
   const { t } = useLanguage();
+  const resolvedYoutube = youtubeUrl ?? siteConfig.social.youtube;
 
   return (
     <section className="py-20 relative overflow-hidden">
@@ -45,7 +47,7 @@ export function CommunityBanner() {
                 </div>
               </div>
 
-              <div className="lg:col-span-4 flex justify-start lg:justify-end">
+              <div className="lg:col-span-4 flex flex-col sm:flex-row lg:flex-col items-stretch sm:items-center lg:items-end justify-start lg:justify-end gap-3">
                 <Button
                   size="lg"
                   variant="primary"
@@ -56,6 +58,17 @@ export function CommunityBanner() {
                   <span>{t.communityBanner.ctaButton}</span>
                   <ArrowRight className="w-4 h-4" />
                 </Button>
+                {resolvedYoutube && (
+                  <a
+                    href={resolvedYoutube}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center justify-center gap-2.5 h-11 px-5 rounded-full bg-surface-2/90 hover:bg-red-500/15 border border-border hover:border-red-500/45 text-sm font-semibold text-text hover:text-red-300 transition-colors w-full sm:w-auto"
+                  >
+                    <Youtube className="w-4 h-4 text-red-400" />
+                    <span>{t.youtube.channelButton}</span>
+                  </a>
+                )}
               </div>
             </div>
           </div>

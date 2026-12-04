@@ -129,7 +129,28 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
   const translateProductDescription = useCallback(
     (slug: string, fallbackDescription: string): string => {
       if (locale === "th") return fallbackDescription;
-      return t.mockProductDescriptions[slug] || fallbackDescription;
+      if (t.mockProductDescriptions[slug]) return t.mockProductDescriptions[slug];
+      if (slug.startsWith("angel-wings-")) {
+        return locale === "ru"
+          ? "Светящиеся крылья ангела в стиле фэнтези для крепления на спину персонажа FiveM. Оптимизированная геометрия, яркое свечение в темноте и стабильный FPS."
+          : "Glowing fantasy Angel Wings prop crafted for FiveM back attachment. Lightweight geometry, vibrant night glow, and zero FPS drop.";
+      }
+      if (slug.startsWith("holy-aura-")) {
+        return locale === "ru"
+          ? "Анимированный светящийся нимб Holy Aura над головой персонажа FiveM. Плавная UV-анимация свечения и лёгкая оптимизация для любых серверов."
+          : "Animated glowing Holy Aura halo floating above your FiveM character's head with smooth UV light animation and server-friendly polycount.";
+      }
+      if (slug.startsWith("xmas-aura-")) {
+        return locale === "ru"
+          ? "Праздничная новогодняя аура с вращающимся кольцом Orbit вокруг персонажа и эффектом частиц Trail FX при ходьбе и беге в FiveM."
+          : "Festive Christmas Aura featuring rotating Orbit light rings around your character plus automatic Particle Trail FX while walking or running in FiveM.";
+      }
+      if (slug.startsWith("zodiac-aura-")) {
+        return locale === "ru"
+          ? "Светящаяся аура знака зодиака из коллекции LOWPOLY AURA ZODIAC COLLECTION для FiveM (файл частиц .ypt с эффектами Idle + Trail FX без нагрузки на FPS)."
+          : "Glowing Zodiac sign particle aura from LOWPOLY AURA ZODIAC COLLECTION for FiveM (.ypt Idle + Trail FX, lightweight with official in-game YouTube preview).";
+      }
+      return fallbackDescription;
     },
     [locale, t]
   );

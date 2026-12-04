@@ -5,7 +5,7 @@ import { LatestReleasesSection } from "@/components/home/LatestReleasesSection";
 import { RecommendedSection } from "@/components/home/RecommendedSection";
 import { CommunityBanner } from "@/components/home/CommunityBanner";
 
-export const revalidate = 60;
+export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
   // Read all data exclusively through @/lib/data/* functions as required by SPEC
@@ -35,8 +35,8 @@ export default async function HomePage() {
       {/* Recommended Alternating Rows with Big Image and Specs */}
       <RecommendedSection products={recommendedProducts} />
 
-      {/* Community Discord CTA Banner */}
-      <CommunityBanner />
+      {/* Community Discord & YouTube CTA Banner */}
+      <CommunityBanner youtubeUrl={homeSettings.social.youtube} />
     </div>
   );
 }

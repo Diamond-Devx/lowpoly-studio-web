@@ -366,6 +366,7 @@ export function Product3DViewer({
             src={modelUrl}
             poster={posterUrl}
             alt={productName}
+            autoplay=""
             auto-rotate={autoRotate && isInView ? "" : undefined}
             auto-rotate-delay={3000}
             rotation-per-second="22deg"

@@ -1,5 +1,8 @@
 import { mockCategories, mockProducts } from "@/data/mock";
+import { getProductVideosMap } from "@/lib/data/site-settings";
+import { getDefaultMatchedVideoUrl } from "@/lib/youtube";
 import {
+  createAdminSupabaseClient,
   createPublicSupabaseClient,
   createServerSupabaseClient,
   getAdminSession,
@@ -58,7 +61,22 @@ const PRODUCT_SELECT = `
   product_tags ( tags ( name ) )
 `;
 
-function mapProductRow(row: RawProductRow): Product {
+function resolveProductVideoUrl(
+  slug: string,
+  name: string,
+  productVideosMap: Record<string, string>
+): string | undefined {
+  if (Object.prototype.hasOwnProperty.call(productVideosMap, slug)) {
+    const customUrl = productVideosMap[slug]?.trim();
+    return customUrl ? customUrl : undefined;
+  }
+  return getDefaultMatchedVideoUrl(slug, name);
+}
+
+function mapProductRow(
+  row: RawProductRow,
+  productVideosMap: Record<string, string> = {}
+): Product {
   const catObj = Array.isArray(row.categories) ? row.categories[0] : row.categories;
   const images: ProductImage[] = (row.product_images || [])
     .slice()
@@ -103,6 +121,7 @@ function mapProductRow(row: RawProductRow): Product {
     price: row.price !== null && row.price !== undefined ? Number(row.price) : undefined,
     badge: row.badge || undefined,
     model_url: row.model_url || undefined,
+    video_url: resolveProductVideoUrl(row.slug, row.name, productVideosMap),
     thumbnail_url: row.thumbnail_url || "/images/placeholders/cap.svg",
     group_image_url: row.group_image_url || undefined,
     images: images.length > 0 ? images : undefined,
@@ -120,17 +139,22 @@ export async function getProducts(): Promise<Product[]> {
   }
 
   try {
-    const { data, error } = await supabase
-      .from("products")
-      .select(PRODUCT_SELECT)
-      .eq("is_published", true)
-      .order("created_at", { ascending: false });
+    const [{ data, error }, productVideosMap] = await Promise.all([
+      supabase
+        .from("products")
+        .select(PRODUCT_SELECT)
+        .eq("is_published", true)
+        .order("created_at", { ascending: false }),
+      getProductVideosMap(),
+    ]);
 
     if (error || !data) {
       return mockProducts.filter((p) => p.is_published);
     }
 
-    return (data as unknown as RawProductRow[]).map(mapProductRow);
+    return (data as unknown as RawProductRow[]).map((row) =>
+      mapProductRow(row, productVideosMap)
+    );
   } catch {
     return mockProducts.filter((p) => p.is_published);
   }
@@ -160,18 +184,49 @@ export async function getProductBySlug(slug: string): Promise<Product | null> {
   }
 
   try {
-    const { data, error } = await supabase
-      .from("products")
-      .select(PRODUCT_SELECT)
-      .eq("slug", slug)
-      .eq("is_published", true)
-      .maybeSingle();
+    const [{ data, error }, productVideosMap] = await Promise.all([
+      supabase
+        .from("products")
+        .select(PRODUCT_SELECT)
+        .eq("slug", slug)
+        .eq("is_published", true)
+        .maybeSingle(),
+      getProductVideosMap(),
+    ]);
 
     if (error) {
       return mockProducts.find((p) => p.is_published && p.slug === slug) || null;
     }
 
-    return data ? mapProductRow(data as unknown as RawProductRow) : null;
+    if (data) {
+      return mapProductRow(data as unknown as RawProductRow, productVideosMap);
+    }
+
+    // Fallback: allow viewing an individual item if it belongs to a PUBLISHED bundle
+    // (so admins can hide variant duplicates from /products while keeping them clickable inside /collections/[slug])
+    const adminClient = createAdminSupabaseClient();
+    if (adminClient) {
+      const { data: bundleMemberRow } = await adminClient
+        .from("products")
+        .select(`${PRODUCT_SELECT}, bundle_items ( bundles ( is_published ) )`)
+        .eq("slug", slug)
+        .maybeSingle();
+
+      if (bundleMemberRow) {
+        const rawJoined = bundleMemberRow as unknown as RawProductRow & {
+          bundle_items?: { bundles?: { is_published?: boolean } | { is_published?: boolean }[] | null }[] | null;
+        };
+        const inPublishedBundle = (rawJoined.bundle_items || []).some((bi) => {
+          const b = Array.isArray(bi.bundles) ? bi.bundles[0] : bi.bundles;
+          return Boolean(b?.is_published);
+        });
+        if (inPublishedBundle) {
+          return mapProductRow(rawJoined, productVideosMap);
+        }
+      }
+    }
+
+    return null;
   } catch {
     return mockProducts.find((p) => p.is_published && p.slug === slug) || null;
   }
@@ -219,13 +274,18 @@ export async function getAllProductsAdmin(): Promise<Product[]> {
   const supabase = session?.supabase ?? createServerSupabaseClient();
   if (!supabase) return mockProducts;
 
-  const { data, error } = await supabase
-    .from("products")
-    .select(PRODUCT_SELECT)
-    .order("created_at", { ascending: false });
+  const [{ data, error }, productVideosMap] = await Promise.all([
+    supabase
+      .from("products")
+      .select(PRODUCT_SELECT)
+      .order("created_at", { ascending: false }),
+    getProductVideosMap(),
+  ]);
 
   if (error || !data) return [];
-  return (data as unknown as RawProductRow[]).map(mapProductRow);
+  return (data as unknown as RawProductRow[]).map((row) =>
+    mapProductRow(row, productVideosMap)
+  );
 }
 
 export async function getAllCategoriesAdmin(): Promise<Category[]> {

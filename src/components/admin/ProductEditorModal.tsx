@@ -17,6 +17,7 @@ import {
   Sparkles,
   Check,
   UserCheck,
+  Youtube,
 } from "lucide-react";
 import { Category, ItemType, PedGender, Product, ProductImageKind } from "@/types/product";
 import { saveProductAction } from "@/app/admin/actions";
@@ -88,6 +89,7 @@ export function ProductEditorModal({
 
   // Media state
   const [modelUrl, setModelUrl] = useState(product?.model_url || "");
+  const [videoUrl, setVideoUrl] = useState(product?.video_url || "");
   const [previewTab, setPreviewTab] = useState<"3d" | "ped">("3d");
   const [glbWarning, setGlbWarning] = useState<string | null>(null);
   const [uploadingGlb, setUploadingGlb] = useState(false);
@@ -213,6 +215,7 @@ export function ProductEditorModal({
         price: price.trim() === "" ? null : Number(price),
         badge: badge.trim() || null,
         model_url: modelUrl.trim() || null,
+        video_url: videoUrl.trim() || null,
         thumbnail_url: standaloneUrl.trim(),
         group_image_url: groupUrl.trim() || null,
         images: imagesPayload,
@@ -478,6 +481,20 @@ export function ProductEditorModal({
               placeholder="URL ไฟล์ .glb (หรือ path เช่น /models/Alien.glb)"
               className="w-full h-9 rounded-xl bg-surface border border-border px-3 text-xs font-mono text-text focus:outline-none focus:border-accent"
             />
+
+            <div className="pt-2 border-t border-border/70 flex flex-col gap-1.5">
+              <label className="text-xs font-semibold text-text flex items-center gap-1.5">
+                <Youtube className="w-3.5 h-3.5 text-red-400" />
+                <span>ลิงก์วิดีโอ YouTube พรีวิวสินค้า (ไม่บังคับ — ใส่เฉพาะสินค้าที่มีคลิปตรงชื่อ)</span>
+              </label>
+              <input
+                type="url"
+                value={videoUrl}
+                onChange={(e) => setVideoUrl(e.target.value)}
+                placeholder="https://www.youtube.com/watch?v=..."
+                className="w-full h-9 rounded-xl bg-surface border border-border px-3 text-xs font-mono text-text focus:outline-none focus:border-accent"
+              />
+            </div>
 
             {glbWarning && (
               <div className="flex items-center gap-2 text-xs text-amber-300 bg-amber-500/10 border border-amber-500/30 rounded-xl px-3 py-2">

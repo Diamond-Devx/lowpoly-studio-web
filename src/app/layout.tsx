@@ -11,6 +11,7 @@ import { DiscordModalProvider } from "@/context/DiscordModalContext";
 import { LanguageProvider } from "@/context/LanguageContext";
 import { DiscordModal } from "@/components/ui/DiscordModal";
 import { AdminEditBar } from "@/components/admin/AdminEditBar";
+import { LiveChatWidget } from "@/components/chat/LiveChatWidget";
 import { getSiteSettings } from "@/lib/data/site-settings";
 
 const promptFont = Prompt({
@@ -108,6 +109,9 @@ export default async function RootLayout({
 
                 {/* Floating Storefront Admin Edit Dock (Discord Admins Only) */}
                 <AdminEditBar />
+
+                {/* Experimental Customer Live Chat Widget (Beta) */}
+                <LiveChatWidget />
 
                 {/* Shared Discord Popup Modal Mounted Once */}
                 <DiscordModal discordUrl={siteSettings.social.discord} />

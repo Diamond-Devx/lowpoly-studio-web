@@ -7,6 +7,8 @@ declare global {
         React.HTMLAttributes<HTMLElement> & {
           src?: string;
           alt?: string;
+          autoplay?: boolean | string;
+          "animation-name"?: string;
           "auto-rotate"?: boolean | string;
           "camera-controls"?: boolean | string;
           "touch-action"?: string;

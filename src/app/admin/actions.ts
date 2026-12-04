@@ -202,6 +202,34 @@ export async function saveProductAction(
       }
     }
 
+    // Sync optional YouTube preview link into site_settings["product_videos"]
+    if (input.video_url !== undefined) {
+      const normalizedVideoUrl = input.video_url?.trim() || "";
+      const { data: existingRow } = await supabase
+        .from("site_settings")
+        .select("value")
+        .eq("key", "product_videos")
+        .maybeSingle();
+
+      const nextVideoMap: Record<string, string> =
+        existingRow?.value &&
+        typeof existingRow.value === "object" &&
+        !Array.isArray(existingRow.value)
+          ? { ...(existingRow.value as Record<string, string>) }
+          : {};
+
+      nextVideoMap[input.slug] = normalizedVideoUrl;
+
+      await supabase.from("site_settings").upsert(
+        {
+          key: "product_videos",
+          value: nextVideoMap,
+          updated_at: new Date().toISOString(),
+        },
+        { onConflict: "key" }
+      );
+    }
+
     revalidatePublicSite([`/products/${input.slug}`]);
     return {
       ok: true,

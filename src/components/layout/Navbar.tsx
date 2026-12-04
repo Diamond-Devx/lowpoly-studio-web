@@ -40,6 +40,7 @@ function DiscordBrandIcon({ className }: { className?: string }) {
 
 function isNavLinkActive(pathname: string, href: string): boolean {
   if (href === "/") return pathname === "/";
+  if (href === "/products" && pathname.startsWith("/collections")) return true;
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
@@ -67,7 +68,6 @@ export function Navbar() {
   const navLinks = [
     { label: t.nav.home, href: "/" },
     { label: t.nav.products, href: "/products" },
-    { label: t.nav.collections, href: "/collections" },
     { label: t.nav.legal, href: "/legal" },
   ];
 

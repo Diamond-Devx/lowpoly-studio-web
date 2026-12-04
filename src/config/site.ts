@@ -18,14 +18,15 @@ export const siteConfig = {
   description: "ศูนย์รวมโมเดล 3D Fashion Props และเครื่องแต่งกาย FiveM คุณภาพสูง อัปเดตใหม่ล่าสุด ออกแบบมาเพื่อให้เซิร์ฟเวอร์ของคุณโดดเด่นไม่ซ้ำใคร",
   url: resolvedSiteUrl,
   discordUrl: "https://discord.gg/dYxYVPCF8W",
+  youtubeUrl: "https://www.youtube.com/@lowpolystudio_fivem",
   navLinks: [
     { label: "หน้าแรก", href: "/" },
     { label: "สินค้าทั้งหมด", href: "/products" },
-    { label: "คอลเลกชัน", href: "/collections" },
     { label: "เงื่อนไข & นโยบาย", href: "/legal" },
   ],
   social: {
     discord: "https://discord.gg/dYxYVPCF8W",
+    youtube: "https://www.youtube.com/@lowpolystudio_fivem",
   },
   footer: {
     text: "โมเดล 3D คุณภาพสูง ปรับแต่งและทดสอบสำหรับ FiveM โดยเฉพาะ พร้อมใช้งานทันที",

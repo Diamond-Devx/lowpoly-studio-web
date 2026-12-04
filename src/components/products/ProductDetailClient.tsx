@@ -28,6 +28,8 @@ import {
   HelpCircle,
   UserCheck,
   Pencil,
+  Youtube,
+  ExternalLink,
 } from "lucide-react";
 import { Product } from "@/types/product";
 import { Product3DViewer } from "@/components/products/Product3DViewer";
@@ -40,6 +42,11 @@ import { useAuth } from "@/context/AuthContext";
 import { useAdminEdit } from "@/context/AdminEditContext";
 import { getProductMedia } from "@/lib/product-images";
 import { shouldShowPedGender } from "@/lib/product-category";
+import {
+  YOUTUBE_CHANNEL_URL,
+  getYouTubeEmbedUrl,
+  getYouTubeWatchUrl,
+} from "@/lib/youtube";
 import { cn } from "@/lib/utils";
 
 const FiveMPedPreviewViewer = dynamic(
@@ -78,9 +85,19 @@ export function ProductDetailClient({
     translateImageLabel,
     translateProductDescription,
   } = useLanguage();
-  const { standaloneUrl, galleryImages } = getProductMedia(product);
+  const { standaloneUrl, galleryImages: rawGalleryImages } = getProductMedia(product);
+  // Hide group/collection banner (G01) on individual item views because the Collection page already displays it
+  const galleryImages = rawGalleryImages.filter((img) => img.kind !== "group");
   const showPedGender = shouldShowPedGender(product);
-  const [viewMode, setViewMode] = useState<"3d" | "ped" | "image">("3d");
+  const has3DModel = Boolean(product.model_url?.trim());
+  const videoEmbedUrl = getYouTubeEmbedUrl(product.video_url);
+  const videoWatchUrl = getYouTubeWatchUrl(product.video_url);
+  const defaultViewMode: "3d" | "ped" | "video" | "image" = has3DModel
+    ? "3d"
+    : videoEmbedUrl
+      ? "video"
+      : "image";
+  const [viewMode, setViewMode] = useState<"3d" | "ped" | "video" | "image">(defaultViewMode);
   const [selectedImageId, setSelectedImageId] = useState<string>(galleryImages[0]?.id || "thumb");
   const [imageLoaded, setImageLoaded] = useState(false);
   const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
@@ -126,7 +143,7 @@ export function ProductDetailClient({
 
   // Reset gallery selection when navigating to a different product
   useEffect(() => {
-    setViewMode("3d");
+    setViewMode(defaultViewMode);
     setSelectedImageId(galleryImages[0]?.id || "thumb");
     setLightboxUrl(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -224,7 +241,7 @@ export function ProductDetailClient({
         {/* Left: Interactive 3D Viewer / Media Switcher */}
         <div className="lg:col-span-7 flex flex-col gap-4">
           <div className="relative h-[380px] sm:h-[500px] lg:h-[560px]">
-            {viewMode === "3d" ? (
+            {viewMode === "3d" && has3DModel ? (
               <Product3DViewer
                 modelUrl={product.model_url}
                 productName={product.name}
@@ -232,7 +249,7 @@ export function ProductDetailClient({
                 className="h-full"
                 showAnglePresets
               />
-            ) : viewMode === "ped" ? (
+            ) : viewMode === "ped" && has3DModel ? (
               <FiveMPedPreviewViewer
                 modelUrl={product.model_url}
                 productName={product.name}
@@ -242,6 +259,36 @@ export function ProductDetailClient({
                 defaultGender={product.ped_gender}
                 className="h-full"
               />
+            ) : viewMode === "video" && videoEmbedUrl ? (
+              <div className="relative w-full h-full rounded-card-lg bg-bg border border-border overflow-hidden flex flex-col">
+                <div className="px-4 py-2.5 bg-surface/90 border-b border-border flex items-center justify-between gap-2 shrink-0">
+                  <span className="inline-flex items-center gap-2 text-xs font-semibold text-text">
+                    <Youtube className="w-4 h-4 text-red-400" />
+                    <span>{t.youtube.previewHeader}</span>
+                  </span>
+                  {videoWatchUrl && (
+                    <a
+                      href={videoWatchUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 text-[11px] font-medium text-text-muted hover:text-red-400 transition-colors"
+                    >
+                      <span>{t.youtube.openOnYoutube}</span>
+                      <ExternalLink className="w-3 h-3" />
+                    </a>
+                  )}
+                </div>
+                <div className="relative flex-1 w-full bg-black">
+                  <iframe
+                    src={videoEmbedUrl}
+                    title={`${product.name} YouTube Preview`}
+                    className="absolute inset-0 w-full h-full"
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                    referrerPolicy="strict-origin-when-cross-origin"
+                    allowFullScreen
+                  />
+                </div>
+              </div>
             ) : (
               <div
                 className="relative w-full h-full rounded-card-lg bg-surface-2/70 border border-border overflow-hidden select-none [-webkit-touch-callout:none]"
@@ -291,33 +338,53 @@ export function ProductDetailClient({
 
           {/* Media Mode Switcher Strip */}
           <div className="flex items-center gap-2.5 overflow-x-auto pb-1">
-            <button
-              type="button"
-              onClick={() => setViewMode("3d")}
-              className={cn(
-                "shrink-0 h-16 px-4 rounded-2xl border flex items-center gap-2 text-xs font-semibold transition-all",
-                viewMode === "3d"
-                  ? "bg-accent/15 border-accent text-accent shadow-glow"
-                  : "bg-surface/70 border-border text-text-muted hover:text-text hover:border-accent/40"
-              )}
-            >
-              <Box className="w-4 h-4" />
-              <span>{t.productDetail.model3d}</span>
-            </button>
+            {has3DModel && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setViewMode("3d")}
+                  className={cn(
+                    "shrink-0 h-16 px-4 rounded-2xl border flex items-center gap-2 text-xs font-semibold transition-all",
+                    viewMode === "3d"
+                      ? "bg-accent/15 border-accent text-accent shadow-glow"
+                      : "bg-surface/70 border-border text-text-muted hover:text-text hover:border-accent/40"
+                  )}
+                >
+                  <Box className="w-4 h-4" />
+                  <span>{t.productDetail.model3d}</span>
+                </button>
 
-            <button
-              type="button"
-              onClick={() => setViewMode("ped")}
-              className={cn(
-                "shrink-0 h-16 px-4 rounded-2xl border flex items-center gap-2 text-xs font-semibold transition-all",
-                viewMode === "ped"
-                  ? "bg-accent/15 border-accent text-accent shadow-glow"
-                  : "bg-surface/70 border-accent/25 text-text hover:text-accent hover:border-accent/50"
-              )}
-            >
-              <UserCheck className="w-4 h-4 text-accent" />
-              <span>{t.productDetail.compareFiveMPed}</span>
-            </button>
+                <button
+                  type="button"
+                  onClick={() => setViewMode("ped")}
+                  className={cn(
+                    "shrink-0 h-16 px-4 rounded-2xl border flex items-center gap-2 text-xs font-semibold transition-all",
+                    viewMode === "ped"
+                      ? "bg-accent/15 border-accent text-accent shadow-glow"
+                      : "bg-surface/70 border-accent/25 text-text hover:text-accent hover:border-accent/50"
+                  )}
+                >
+                  <UserCheck className="w-4 h-4 text-accent" />
+                  <span>{t.productDetail.compareFiveMPed}</span>
+                </button>
+              </>
+            )}
+
+            {videoEmbedUrl && (
+              <button
+                type="button"
+                onClick={() => setViewMode("video")}
+                className={cn(
+                  "shrink-0 h-16 px-4 rounded-2xl border flex items-center gap-2 text-xs font-semibold transition-all",
+                  viewMode === "video"
+                    ? "bg-red-500/15 border-red-400 text-red-300 shadow-glow"
+                    : "bg-surface/70 border-red-500/25 text-text hover:text-red-300 hover:border-red-400/50"
+                )}
+              >
+                <Youtube className="w-4 h-4 text-red-400" />
+                <span>{t.youtube.videoTab}</span>
+              </button>
+            )}
 
             {galleryImages.slice(0, 6).map((img, idx) => {
               const isSelected = viewMode === "image" && selectedImage?.id === img.id;
@@ -507,6 +574,60 @@ export function ProductDetailClient({
           )}
         </div>
       </div>
+
+      {/* Official YouTube Showcase Section (Rendered ONLY for matching products with video_url) */}
+      {videoEmbedUrl && (
+        <section className="mt-14 glass-card rounded-card-lg p-6 sm:p-8">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-5">
+            <div>
+              <span className="text-xs font-semibold text-red-400 uppercase tracking-widest flex items-center gap-1.5">
+                <Youtube className="w-4 h-4" />
+                <span>{t.youtube.showcaseEyebrow}</span>
+              </span>
+              <h2 className="text-2xl font-extrabold text-text mt-1">
+                {t.youtube.showcaseHeading}
+              </h2>
+              <p className="text-xs sm:text-sm text-text-muted mt-1">
+                {t.youtube.showcaseDesc}
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              {videoWatchUrl && (
+                <a
+                  href={videoWatchUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-full bg-surface-2 hover:bg-surface border border-border hover:border-red-400/50 text-xs font-medium text-text hover:text-red-300 transition-colors"
+                >
+                  <span>{t.youtube.openFullVideo}</span>
+                  <ExternalLink className="w-3.5 h-3.5" />
+                </a>
+              )}
+              <a
+                href={YOUTUBE_CHANNEL_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-full bg-red-500/15 hover:bg-red-500/25 border border-red-500/35 text-xs font-semibold text-red-300 transition-colors"
+              >
+                <Youtube className="w-3.5 h-3.5" />
+                <span>@lowpolystudio_fivem</span>
+              </a>
+            </div>
+          </div>
+
+          <div className="relative w-full aspect-video rounded-2xl overflow-hidden border border-border bg-black">
+            <iframe
+              src={videoEmbedUrl}
+              title={`${product.name} Official YouTube Showcase`}
+              className="absolute inset-0 w-full h-full"
+              loading="lazy"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+              referrerPolicy="strict-origin-when-cross-origin"
+              allowFullScreen
+            />
+          </div>
+        </section>
+      )}
 
       {/* Deep Details, Package Contents, Performance Meter & Full Technical Spec Sheet */}
       <section className="mt-14 grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">

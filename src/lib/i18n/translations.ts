@@ -320,6 +320,59 @@ export interface TranslationDictionary {
     savePrefix: string;
     includedProducts: string;
     orderBundleDiscord: string;
+    collectionBadge: string;
+    collectionPack: string;
+    viewInsideItems: string;
+    viewDetailsAndItems: string;
+    itemsUnitShort: string;
+    orderDiscordShort: string;
+    backToProducts: string;
+    collectionBannerTab: string;
+    copyCollectionLink: string;
+    itemsInThisCollection: string;
+    itemsInThisCollectionDesc: string;
+    viewIndividualItem: string;
+    emptyItems: string;
+    fxPreview: string;
+    pedPreview: string;
+    particleFx: string;
+  };
+  youtube: {
+    videoTab: string;
+    previewHeader: string;
+    openOnYoutube: string;
+    channelButton: string;
+    showcaseEyebrow: string;
+    showcaseHeading: string;
+    showcaseDesc: string;
+    openFullVideo: string;
+    clipPrefix: string;
+  };
+  pedViewer: {
+    lockedSlotPrefix: string;
+    animationOn: string;
+    animationOff: string;
+    bakedAnimBadge: string;
+    previewAnimBadge: string;
+  };
+  chat: {
+    fabLabel: string;
+    betaBadge: string;
+    headerTitle: string;
+    betaNotice: string;
+    nameLabel: string;
+    namePlaceholder: string;
+    emptyGreeting: string;
+    inputPlaceholder: string;
+    sendAria: string;
+    sending: string;
+    adminLabel: string;
+    youLabel: string;
+    openDiscord: string;
+    quick1: string;
+    quick2: string;
+    quick3: string;
+    errorSend: string;
   };
   comingSoon: {
     defaultEyebrow: string;
@@ -453,6 +506,8 @@ const th: TranslationDictionary = {
     },
     categories: {
       fashion: "Fashion",
+      aura: "Aura",
+      auras: "Aura",
       models: "Models",
       model: "Models",
       props: "Models",
@@ -656,6 +711,63 @@ const th: TranslationDictionary = {
     savePrefix: "ประหยัด",
     includedProducts: "สินค้าภายในชุดนี้",
     orderBundleDiscord: "สั่งซื้อ / สอบถามชุดนี้ทาง Discord",
+    collectionBadge: "COLLECTION",
+    collectionPack: "COLLECTION PACK",
+    viewInsideItems: "ดูสินค้าในชุด",
+    viewDetailsAndItems: "ดูรายละเอียดและสินค้าในชุด",
+    itemsUnitShort: "ชิ้น",
+    orderDiscordShort: "สั่งซื้อทาง Discord",
+    backToProducts: "กลับไปหน้าสินค้าทั้งหมด",
+    collectionBannerTab: "ภาพรวมคอลเลกชัน",
+    copyCollectionLink: "คัดลอกลิงก์ชุดนี้",
+    itemsInThisCollection: "สินค้าภายในชุดนี้",
+    itemsInThisCollectionDesc:
+      "คลิกที่สินค้าแต่ละชิ้นเพื่อเปิดดูรายละเอียด, โมเดล 3D, ตัวอย่างติดตัวละคร FiveM และคลิปพรีวิวแบบรายตัว",
+    viewIndividualItem: "ดูรายตัว",
+    emptyItems: "ยังไม่มีสินค้ารายชิ้นผูกไว้ในคอลเลกชันนี้",
+    fxPreview: "FX Preview",
+    pedPreview: "3D & FiveM Ped",
+    particleFx: "Particle FX",
+  },
+  youtube: {
+    videoTab: "วิดีโอ YouTube",
+    previewHeader: "วิดีโอพรีวิวสินค้าในเกมจริง · YouTube",
+    openOnYoutube: "เปิดบน YouTube",
+    channelButton: "ช่อง YouTube พรีวิวสินค้า",
+    showcaseEyebrow: "OFFICIAL YOUTUBE SHOWCASE",
+    showcaseHeading: "วิดีโอพรีวิวสินค้าในเกมจริง (FiveM)",
+    showcaseDesc:
+      "คลิปตัวอย่างจริงจากช่องทางการ Lowpoly Studio — ดูการเคลื่อนไหวและเอฟเฟกต์แสงออร่าในเกมก่อนตัดสินใจ",
+    openFullVideo: "เปิดคลิปเต็ม",
+    clipPrefix: "คลิป YouTube",
+  },
+  pedViewer: {
+    lockedSlotPrefix: "ล็อกตำแหน่งตามไฟล์จริง:",
+    animationOn: "อนิเมชัน: เล่นอยู่",
+    animationOff: "อนิเมชัน: หยุดชั่วคราว",
+    bakedAnimBadge: "Blender Animation",
+    previewAnimBadge: "Preview Motion",
+  },
+  chat: {
+    fabLabel: "แชทสอบถาม",
+    betaBadge: "ทดลอง",
+    headerTitle: "แชทคุยกับทีมงาน Lowpoly Studio",
+    betaNotice:
+      "ระบบแชทหน้าเว็บ (เวอร์ชันทดลอง — Beta) ส่งข้อความสอบถามทีมงานได้ทันที หรือทักด่วนทาง Discord",
+    nameLabel: "ชื่อของคุณ (ไม่บังคับ)",
+    namePlaceholder: "เช่น Bank / ชื่อเซิร์ฟเวอร์",
+    emptyGreeting:
+      "สวัสดีครับ! มีคำถามเรื่องโมเดล, ราคาคอลเลกชัน, หรือการติดตั้งใน FiveM พิมพ์ทักมาได้เลยครับ",
+    inputPlaceholder: "พิมพ์ข้อความสอบถาม...",
+    sendAria: "ส่งข้อความ",
+    sending: "กำลังส่ง...",
+    adminLabel: "ทีมงาน Lowpoly Studio",
+    youLabel: "คุณ",
+    openDiscord: "ทักทาง Discord",
+    quick1: "สอบถามราคา / สั่งซื้อคอลเลกชัน",
+    quick2: "สอบถามวิธีติดตั้งใน FiveM",
+    quick3: "สนใจสั่งทำโมเดล Custom",
+    errorSend: "ส่งข้อความไม่สำเร็จ กรุณาลองใหม่อีกครั้ง",
   },
   comingSoon: {
     defaultEyebrow: "COMING SOON",
@@ -792,6 +904,8 @@ const en: TranslationDictionary = {
     },
     categories: {
       fashion: "Fashion",
+      aura: "Aura",
+      auras: "Aura",
       models: "Models",
       model: "Models",
       props: "Models",
@@ -995,6 +1109,63 @@ const en: TranslationDictionary = {
     savePrefix: "Save",
     includedProducts: "Included in this bundle",
     orderBundleDiscord: "Order / Inquire Bundle via Discord",
+    collectionBadge: "COLLECTION",
+    collectionPack: "COLLECTION PACK",
+    viewInsideItems: "View items inside",
+    viewDetailsAndItems: "View Details & Included Items",
+    itemsUnitShort: "items",
+    orderDiscordShort: "Order via Discord",
+    backToProducts: "Back to All Products",
+    collectionBannerTab: "Collection Overview",
+    copyCollectionLink: "Copy Collection Link",
+    itemsInThisCollection: "Items in This Collection",
+    itemsInThisCollectionDesc:
+      "Click any item below to inspect its 3D model, FiveM Ped attachment preview, and official showcase video.",
+    viewIndividualItem: "View item",
+    emptyItems: "No individual items linked to this collection yet.",
+    fxPreview: "FX Preview",
+    pedPreview: "3D & FiveM Ped",
+    particleFx: "Particle FX",
+  },
+  youtube: {
+    videoTab: "YouTube Video",
+    previewHeader: "In-Game Preview Video · YouTube",
+    openOnYoutube: "Watch on YouTube",
+    channelButton: "YouTube Showcase Channel",
+    showcaseEyebrow: "OFFICIAL YOUTUBE SHOWCASE",
+    showcaseHeading: "In-Game FiveM Showcase Video",
+    showcaseDesc:
+      "Official in-game footage from Lowpoly Studio — inspect animations and glowing aura effects before ordering.",
+    openFullVideo: "Watch Full Video",
+    clipPrefix: "YouTube Clip",
+  },
+  pedViewer: {
+    lockedSlotPrefix: "Locked to actual slot:",
+    animationOn: "Animation: Playing",
+    animationOff: "Animation: Paused",
+    bakedAnimBadge: "Blender Animation",
+    previewAnimBadge: "Preview Motion",
+  },
+  chat: {
+    fabLabel: "Live Chat",
+    betaBadge: "BETA",
+    headerTitle: "Lowpoly Studio Live Chat",
+    betaNotice:
+      "On-site Live Chat (Experimental Beta) — message our team right here or reach us faster on Discord.",
+    nameLabel: "Your name (optional)",
+    namePlaceholder: "e.g. Alex / Server Name",
+    emptyGreeting:
+      "Hello! Ask us anything about 3D models, collection packs, pricing, or FiveM installation.",
+    inputPlaceholder: "Type your message...",
+    sendAria: "Send message",
+    sending: "Sending...",
+    adminLabel: "Lowpoly Studio Team",
+    youLabel: "You",
+    openDiscord: "Open Discord",
+    quick1: "Ask about Collection pricing",
+    quick2: "Ask about FiveM installation",
+    quick3: "Interested in custom 3D models",
+    errorSend: "Could not send message. Please try again.",
   },
   comingSoon: {
     defaultEyebrow: "COMING SOON",
@@ -1027,6 +1198,14 @@ const en: TranslationDictionary = {
       "Adorable Voxel mascot duo bundle (Alien + Duck) at a special bundle discount. Ready-to-deploy FiveM files with lightweight polycount and zero FPS drop.",
     "luxury-street-pack":
       "Complete street & high-end fashion bundle including the Diamond Cuban Chain, Vintage Shades, Streetwear Cap, and Chrono Watch — best value for new servers.",
+    "angel-wings-collection":
+      "Complete glowing Angel Wings Fashion pack in all 10 colors (Red, Orange, Yellow, Green, Cyan, Blue, Purple, White, Black Decal, Rainbow). Back-attached for FiveM with ready-to-install stream files.",
+    "holy-aura-collection":
+      "Complete Animated Holy Aura Halo collection in all 10 radiant colors. Head-mounted with glowing UV animation and ultra-lightweight FiveM optimization.",
+    "xmas-aura-collection":
+      "Complete Christmas Aura collection featuring all 5 festive designs (Snowman & Snowflake, Candy Cane, Bell, Star, Gift Box) with rotating Orbit light rings and Particle Trail FX.",
+    "zodiac-aura-collection":
+      "Complete 12 Zodiac Signs glowing particle aura set (Aries – Pisces) for FiveM with Idle + Trail FX, lightweight performance, config.lua, and items.sql included.",
   },
 };
 
@@ -1153,6 +1332,8 @@ const ru: TranslationDictionary = {
     },
     categories: {
       fashion: "Fashion",
+      aura: "Aura",
+      auras: "Aura",
       models: "Models",
       model: "Models",
       props: "Models",
@@ -1356,6 +1537,63 @@ const ru: TranslationDictionary = {
     savePrefix: "Выгода",
     includedProducts: "Входит в набор",
     orderBundleDiscord: "Заказать набор в Discord",
+    collectionBadge: "КОЛЛЕКЦИЯ",
+    collectionPack: "НАБОР",
+    viewInsideItems: "Смотреть состав",
+    viewDetailsAndItems: "Подробнее и состав набора",
+    itemsUnitShort: "шт.",
+    orderDiscordShort: "Заказать в Discord",
+    backToProducts: "Назад в каталог",
+    collectionBannerTab: "Обзор коллекции",
+    copyCollectionLink: "Скопировать ссылку",
+    itemsInThisCollection: "Товары в этом наборе",
+    itemsInThisCollectionDesc:
+      "Нажмите на любой предмет ниже, чтобы открыть 3D-модель, примерку на персонаже FiveM и видео-обзор.",
+    viewIndividualItem: "Подробнее",
+    emptyItems: "В этом наборе пока нет привязанных предметов.",
+    fxPreview: "FX Превью",
+    pedPreview: "3D и FiveM Ped",
+    particleFx: "Эффект частиц",
+  },
+  youtube: {
+    videoTab: "Видео YouTube",
+    previewHeader: "Видео-превью в игре · YouTube",
+    openOnYoutube: "Открыть на YouTube",
+    channelButton: "YouTube-канал превью",
+    showcaseEyebrow: "ОФИЦИАЛЬНОЕ ВИДЕО YOUTUBE",
+    showcaseHeading: "Видео-обзор в игре (FiveM)",
+    showcaseDesc:
+      "Официальное видео из игры от Lowpoly Studio — оцените анимации и эффекты свечения перед заказом.",
+    openFullVideo: "Смотреть полностью",
+    clipPrefix: "Видео YouTube",
+  },
+  pedViewer: {
+    lockedSlotPrefix: "Закреплено на слоте:",
+    animationOn: "Анимация: Вкл",
+    animationOff: "Анимация: Пауза",
+    bakedAnimBadge: "Анимация Blender",
+    previewAnimBadge: "Превью-движение",
+  },
+  chat: {
+    fabLabel: "Чат",
+    betaBadge: "БЕТА",
+    headerTitle: "Чат с Lowpoly Studio",
+    betaNotice:
+      "Онлайн-чат на сайте (Бета-тест) — напишите нам прямо здесь или свяжитесь через Discord.",
+    nameLabel: "Ваше имя (необязательно)",
+    namePlaceholder: "Напр. Алекс / Название сервера",
+    emptyGreeting:
+      "Здравствуйте! Задайте любой вопрос о 3D-моделях, наборах, ценах или установке в FiveM.",
+    inputPlaceholder: "Введите сообщение...",
+    sendAria: "Отправить",
+    sending: "Отправка...",
+    adminLabel: "Команда Lowpoly Studio",
+    youLabel: "Вы",
+    openDiscord: "Открыть Discord",
+    quick1: "Узнать цену коллекции",
+    quick2: "Вопрос по установке в FiveM",
+    quick3: "Интересует кастомная модель",
+    errorSend: "Не удалось отправить сообщение. Попробуйте снова.",
   },
   comingSoon: {
     defaultEyebrow: "СКОРО ОТКРЫТИЕ",
@@ -1388,6 +1626,14 @@ const ru: TranslationDictionary = {
       "Милый дуэт воксельных маскотов (Alien + Duck) по выгодной цене набора. Готовые файлы для быстрого запуска на сервере FiveM без снижения FPS.",
     "luxury-street-pack":
       "Полный набор уличной и люксовой моды: цепь Diamond Cuban Chain, винтажные очки, кепка Streetwear и часы Chrono — идеальный выбор для нового сервера.",
+    "angel-wings-collection":
+      "Полная коллекция светящихся крыльев ангела во всех 10 цветах (Red, Orange, Yellow, Green, Cyan, Blue, Purple, White, Black Decal, Rainbow). Крепление на спину для FiveM с готовыми файлами установки.",
+    "holy-aura-collection":
+      "Полная коллекция анимированных нимбов Holy Aura во всех 10 цветах. Крепление на голову с UV-анимацией свечения и лёгкой оптимизацией для FiveM.",
+    "xmas-aura-collection":
+      "Новогодняя коллекция аур — все 5 праздничных вариантов (Snowman & Snowflake, Candy Cane, Bell, Star, Gift Box) с вращающимся кольцом Orbit и эффектом частиц Trail FX.",
+    "zodiac-aura-collection":
+      "Полный набор светящихся аур 12 знаков зодиака (Овен – Рыбы) для FiveM с эффектами Idle + Trail FX, минимальной нагрузкой на FPS, config.lua и items.sql.",
   },
 };
 

@@ -1,16 +1,11 @@
-import type { Metadata } from "next";
-import { getBundles } from "@/lib/data/bundles";
-import { CollectionsClient } from "@/components/collections/CollectionsClient";
-import { siteConfig } from "@/config/site";
+import { redirect } from "next/navigation";
 
-export const revalidate = 60;
+export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
-  title: "คอลเลกชัน (Bundles)",
-  description: `รวมชุดแพ็กโมเดล 3D Fashion Props สุดคุ้มสำหรับเซิร์ฟเวอร์ FiveM จาก ${siteConfig.name}`,
-};
-
-export default async function CollectionsPage() {
-  const bundles = await getBundles();
-  return <CollectionsClient bundles={bundles} />;
+/**
+ * Collections have been unified directly into `/products` ("สินค้าทั้งหมด").
+ * Individual collection detail pages continue to live at `/collections/[slug]`.
+ */
+export default function CollectionsRedirectPage() {
+  redirect("/products");
 }

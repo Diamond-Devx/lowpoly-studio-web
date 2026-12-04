@@ -43,6 +43,7 @@ export const productFormSchema = z.object({
   price: z.number().min(0).max(10000000).nullable().optional(),
   badge: z.string().trim().max(24).optional().nullable(),
   model_url: urlOrPathSchema.optional().nullable(),
+  video_url: urlOrPathSchema.optional().nullable(),
   thumbnail_url: urlOrPathSchema.refine((v) => v.length > 0, "กรุณาอัปโหลดรูปเดี่ยว (01)"),
   group_image_url: urlOrPathSchema.optional().nullable(),
   images: z.array(productImageInputSchema).default([]),
@@ -109,6 +110,14 @@ export const siteSettingsFormSchema = z.object({
     .max(6),
   social: z.object({
     discord: z.string().trim().url("กรุณาใส่ลิงก์ Discord ที่ถูกต้อง"),
+    youtube: z
+      .string()
+      .trim()
+      .refine(
+        (val) => val === "" || /^https?:\/\//i.test(val),
+        "กรุณาใส่ลิงก์ช่อง YouTube ที่ถูกต้อง (ขึ้นต้นด้วย https://)"
+      )
+      .optional(),
   }),
   footer: z.object({
     tagline: z.string().trim().min(1).max(300),

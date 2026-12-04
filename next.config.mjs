@@ -21,8 +21,9 @@ const cspHeader = `
   default-src 'self';
   script-src 'self' 'unsafe-eval' 'wasm-unsafe-eval' 'unsafe-inline' blob: https://www.gstatic.com https://cdn.jsdelivr.net;
   style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;
-  img-src 'self' data: blob: https://cdn.discordapp.com ${SUPABASE_CSP};
+  img-src 'self' data: blob: https://cdn.discordapp.com https://i.ytimg.com ${SUPABASE_CSP};
   font-src 'self' data: https://fonts.gstatic.com;
+  frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com;
   object-src 'none';
   base-uri 'self';
   form-action 'self';
@@ -82,6 +83,10 @@ const nextConfig = {
       {
         protocol: "https",
         hostname: "**.supabase.co",
+      },
+      {
+        protocol: "https",
+        hostname: "i.ytimg.com",
       },
     ],
   },

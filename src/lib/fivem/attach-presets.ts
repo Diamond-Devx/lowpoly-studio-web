@@ -11,7 +11,10 @@ export type FiveMAttachSlotId =
   | "right_hand"
   | "left_hand"
   | "waist"
+  | "body_orbit"
   | "ground_side";
+
+export type ProceduralMotionType = "wing_flap" | "halo_spin" | "orbit_spin";
 
 export interface Vec3 {
   x: number;
@@ -41,17 +44,15 @@ export interface FiveMAttachPreset {
   focusCameraOffset: Vec3;
 }
 
-/**
- * Calibrated directly against the real GTA V `<Skeleton>` extracted from `head_000_r.ydd.xml`:
- * - SKEL_Head (31086):      (0.000, 1.644, -0.003), top of skull at y = 1.818
- * - SKEL_Neck_1 (39317):    (0.000, 1.534, -0.029)
- * - SKEL_R_UpperArm (40269):(-0.200, 1.461, -0.049)
- * - SKEL_L_UpperArm (45509):(+0.200, 1.461, -0.049)
- * - SKEL_Spine3 (24818):    (0.000, 1.285, -0.032)
- * - SKEL_R_Hand (57005):    (-0.490, 1.014, -0.042)
- * - SKEL_L_Hand (18905):    (+0.490, 1.014, -0.042)
- * - SKEL_Pelvis (11816):    (0.000, 0.983, -0.007)
- */
+export interface ProductPedPlacement {
+  slotId: FiveMAttachSlotId;
+  locked: boolean;
+  targetSizeMeters?: number;
+  extraOffset?: Vec3;
+  initialCamera: "full_body" | "focus" | "back_3q";
+  proceduralMotion?: ProceduralMotionType;
+}
+
 export const FIVEM_ATTACH_PRESETS: FiveMAttachPreset[] = [
   {
     id: "shoulder_right",
@@ -85,10 +86,10 @@ export const FIVEM_ATTACH_PRESETS: FiveMAttachPreset[] = [
   },
   {
     id: "head",
-    labelTh: "บนศีรษะ (หมวก / เครื่องประดับหัว)",
-    labelEn: "Head / Hat",
+    labelTh: "บนศีรษะ (หมวก / วงแหวนออร่า)",
+    labelEn: "Head / Hat / Halo",
     shortTh: "หัว / หมวก",
-    shortEn: "Head / Hat",
+    shortEn: "Head / Halo",
     boneName: "SKEL_Head",
     boneId: 31086,
     defaultTargetSize: 0.24,
@@ -96,7 +97,7 @@ export const FIVEM_ATTACH_PRESETS: FiveMAttachPreset[] = [
     femaleAnchor: { x: 0, y: 1.7, z: -0.005 },
     defaultRotationDeg: { x: 0, y: 0, z: 0 },
     alignY: "bottom",
-    focusCameraOffset: { x: 0.22, y: 0.14, z: 0.82 },
+    focusCameraOffset: { x: 0.28, y: 0.22, z: 1.02 },
   },
   {
     id: "face",
@@ -145,18 +146,18 @@ export const FIVEM_ATTACH_PRESETS: FiveMAttachPreset[] = [
   },
   {
     id: "back",
-    labelTh: "ด้านหลัง (กระเป๋าเป้ / ปีก / อาวุธ)",
-    labelEn: "Back / Backpack / Wings",
+    labelTh: "ด้านหลัง (ปีก / กระเป๋าเป้ / อาวุธ)",
+    labelEn: "Back / Wings / Backpack",
     shortTh: "ด้านหลัง",
-    shortEn: "Back",
+    shortEn: "Back / Wings",
     boneName: "SKEL_Spine3",
     boneId: 24818,
-    defaultTargetSize: 0.42,
-    maleAnchor: { x: 0, y: 1.31, z: -0.155 },
-    femaleAnchor: { x: 0, y: 1.25, z: -0.147 },
-    defaultRotationDeg: { x: 0, y: 180, z: 0 },
+    defaultTargetSize: 0.45,
+    maleAnchor: { x: 0, y: 1.32, z: -0.155 },
+    femaleAnchor: { x: 0, y: 1.26, z: -0.145 },
+    defaultRotationDeg: { x: 0, y: 0, z: 0 },
     alignY: "center",
-    focusCameraOffset: { x: -0.25, y: 0.12, z: -1.1 },
+    focusCameraOffset: { x: -0.5, y: 0.16, z: -1.75 },
   },
   {
     id: "right_hand",
@@ -204,6 +205,21 @@ export const FIVEM_ATTACH_PRESETS: FiveMAttachPreset[] = [
     focusCameraOffset: { x: -0.32, y: 0.1, z: 0.9 },
   },
   {
+    id: "body_orbit",
+    labelTh: "รอบตัวละคร (ออร่า Orbit)",
+    labelEn: "Full Body Orbit Aura",
+    shortTh: "รอบตัวละคร",
+    shortEn: "Body Orbit",
+    boneName: "SKEL_ROOT",
+    boneId: 0,
+    defaultTargetSize: 1.35,
+    maleAnchor: { x: 0, y: 0.96, z: 0 },
+    femaleAnchor: { x: 0, y: 0.92, z: 0 },
+    defaultRotationDeg: { x: 0, y: 0, z: 0 },
+    alignY: "center",
+    focusCameraOffset: { x: 0.45, y: 0.3, z: 2.35 },
+  },
+  {
     id: "ground_side",
     labelTh: "วางเทียบข้างตัวละคร (Scale 1:1)",
     labelEn: "Beside Ped (Scale Compare)",
@@ -227,7 +243,70 @@ export function getAttachPresetById(id: FiveMAttachSlotId): FiveMAttachPreset {
 }
 
 /**
- * Heuristically picks the most natural FiveM character attachment slot for a product.
+ * Resolves the exact attachment placement, whether the slot is locked to its
+ * authentic FiveM bone (e.g. Wings -> Back, Halo -> Head, Orbit Aura -> Body),
+ * default scale, initial camera framing, and subtle preview motion.
+ */
+export function resolveProductPedPlacement(info: {
+  name?: string;
+  slug?: string;
+  tags?: string[];
+  categorySlug?: string;
+}): ProductPedPlacement {
+  const haystack = [
+    info.name || "",
+    info.slug || "",
+    info.categorySlug || "",
+    ...(info.tags || []),
+  ]
+    .join(" ")
+    .toLowerCase();
+
+  // 1. Angel Wings / Back Wings -> LOCKED to Back (SKEL_Spine3 · 24818)
+  if (/(angel[\s-]?wings|wings|ปีก)/.test(haystack)) {
+    return {
+      slotId: "back",
+      locked: true,
+      targetSizeMeters: 1.38,
+      extraOffset: { x: 0, y: 0.06, z: -0.1 },
+      initialCamera: "back_3q",
+      proceduralMotion: "wing_flap",
+    };
+  }
+
+  // 2. Holy Aura / Halo -> LOCKED to Head (SKEL_Head · 31086)
+  if (/(holy[\s-]?aura|halo|วงแหวน)/.test(haystack)) {
+    return {
+      slotId: "head",
+      locked: true,
+      targetSizeMeters: 0.56,
+      extraOffset: { x: 0, y: 0.05, z: 0 },
+      initialCamera: "focus",
+      proceduralMotion: "halo_spin",
+    };
+  }
+
+  // 3. Xmas Aura Orbit & Zodiac Aura -> LOCKED around Full Body (SKEL_ROOT · 0)
+  if (/(xmas[\s-]?aura|zodiac[\s-]?aura|zodiac|orbit|ราศี)/.test(haystack)) {
+    return {
+      slotId: "body_orbit",
+      locked: true,
+      targetSizeMeters: 1.42,
+      extraOffset: { x: 0, y: 0.0, z: 0 },
+      initialCamera: "full_body",
+      proceduralMotion: "orbit_spin",
+    };
+  }
+
+  return {
+    slotId: inferDefaultAttachPreset(info),
+    locked: false,
+    initialCamera: "full_body",
+  };
+}
+
+/**
+ * Heuristically picks the most natural FiveM character attachment slot for flexible props.
  */
 export function inferDefaultAttachPreset(info: {
   name?: string;
@@ -244,7 +323,7 @@ export function inferDefaultAttachPreset(info: {
     .join(" ")
     .toLowerCase();
 
-  if (/(hat|cap|helmet|beanie|crown|head|หมวก|หัว)/.test(haystack)) {
+  if (/(hat|cap|helmet|beanie|crown|halo|head|หมวก|หัว)/.test(haystack)) {
     return "head";
   }
   if (/(mask|glasses|shades|visor|goggles|face|หน้ากาก|แว่น)/.test(haystack)) {
@@ -290,8 +369,11 @@ export function buildFiveMAttachLuaSnippet(params: {
   const oz = (params.offsetCm.z / 100).toFixed(3);
   const ry = (params.preset.defaultRotationDeg.y + params.rotationYDeg).toFixed(1);
 
-  if (params.preset.boneId === 0) {
+  if (params.preset.id === "ground_side") {
     return `-- Preview Scale Reference (${propName})\n-- Place on ground beside ped (1.82m GTA V scale)`;
+  }
+  if (params.preset.id === "body_orbit") {
+    return `-- Full-Body Orbit Attachment (${propName})\nAttachEntityToEntity(propEntity, PlayerPedId(), 0, ${ox}, ${oy}, ${oz}, 0.0, 0.0, ${ry}, true, true, false, true, 1, true)`;
   }
 
   return `local boneIndex = GetPedBoneIndex(PlayerPedId(), ${params.preset.boneId}) -- ${params.preset.boneName}\nAttachEntityToEntity(propEntity, PlayerPedId(), boneIndex, ${ox}, ${oy}, ${oz}, 0.0, 0.0, ${ry}, true, true, false, true, 1, true)`;

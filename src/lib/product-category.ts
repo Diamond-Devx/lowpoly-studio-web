@@ -1,11 +1,14 @@
-import type { Product } from "@/types/product";
+import type { Bundle, Category, Product } from "@/types/product";
 
-export type CatalogCategorySlug = "fashion" | "models";
+export type CatalogCategorySlug = "fashion" | "aura";
 
-export const CATALOG_CATEGORIES: { slug: CatalogCategorySlug; label: string }[] = [
+export const DEFAULT_CATALOG_CATEGORIES: { slug: CatalogCategorySlug; label: string }[] = [
   { slug: "fashion", label: "Fashion" },
-  { slug: "models", label: "Models" },
+  { slug: "aura", label: "Aura" },
 ];
+
+// Keep backward-compatible alias
+export const CATALOG_CATEGORIES = DEFAULT_CATALOG_CATEGORIES;
 
 const LEGACY_FASHION_SLUGS = new Set([
   "fashion",
@@ -18,49 +21,115 @@ const LEGACY_FASHION_SLUGS = new Set([
   "clothing",
   "clothes",
   "accessories",
+  "wings",
 ]);
 
-const LEGACY_MODELS_SLUGS = new Set([
-  "models",
-  "model",
-  "props",
-  "prop",
-  "3d-models",
-  "assets",
-  "asset",
+const LEGACY_AURA_SLUGS = new Set([
+  "aura",
+  "auras",
+  "effects",
+  "fx",
+  "particle",
+  "particles",
+  "orbit",
+  "zodiac",
+  "xmas",
 ]);
 
-export function resolveCatalogCategory(product: Pick<Product, "category">): CatalogCategorySlug | null {
-  const slug = product.category?.slug?.toLowerCase().trim() ?? "";
-  const name = product.category?.name?.toLowerCase().trim() ?? "";
+/**
+ * Resolves a product's storefront category slug dynamically from its database category,
+ * with clean fallback heuristics for Fashion vs Aura collections.
+ */
+export function resolveProductCategorySlug(
+  product: Pick<Product, "category" | "slug" | "name">
+): string {
+  const dbSlug = product.category?.slug?.toLowerCase().trim() ?? "";
+  const dbName = product.category?.name?.toLowerCase().trim() ?? "";
 
-  if (LEGACY_FASHION_SLUGS.has(slug) || name === "fashion") return "fashion";
-  if (
-    LEGACY_MODELS_SLUGS.has(slug) ||
-    name === "models" ||
-    name === "model" ||
-    name === "assets" ||
-    name === "asset"
-  ) {
-    return "models";
+  if (dbSlug && !LEGACY_FASHION_SLUGS.has(dbSlug) && !LEGACY_AURA_SLUGS.has(dbSlug)) {
+    // Preserve custom admin-added categories dynamically!
+    if (dbSlug !== "models" && dbSlug !== "props") {
+      return dbSlug;
+    }
   }
-  return null;
+
+  if (LEGACY_AURA_SLUGS.has(dbSlug) || dbName === "aura") return "aura";
+  if (dbSlug === "fashion" || dbName === "fashion") return "fashion";
+
+  // Heuristic fallback for Aura vs Fashion naming conventions (A_ = Aura, F_ = Fashion)
+  const hay = `${product.slug || ""} ${product.name || ""}`.toLowerCase();
+  if (
+    hay.includes("xmas-aura") ||
+    hay.includes("xmas aura") ||
+    hay.includes("zodiac-aura") ||
+    hay.includes("zodiac aura")
+  ) {
+    return "aura";
+  }
+
+  if (LEGACY_FASHION_SLUGS.has(dbSlug)) return "fashion";
+  return dbSlug || "fashion";
+}
+
+export function resolveCatalogCategory(
+  product: Pick<Product, "category" | "slug" | "name">
+): string {
+  return resolveProductCategorySlug(product);
 }
 
 /**
- * Fashion / wearable clothing & accessory categories support character ped gender (Male / Female / Unisex).
- * General 3D Assets / Models / Props do not display gender badges on the storefront (IMP-001).
+ * Resolves a Collection/Bundle's category slug by inspecting its child items' DB categories first,
+ * falling back to slug/name conventions (Xmas Aura & Zodiac Aura -> aura, Angel Wings & Holy -> fashion).
  */
-export function isFashionProduct(product: Pick<Product, "category">): boolean {
-  return resolveCatalogCategory(product) === "fashion";
+export function resolveBundleCategorySlug(
+  bundle: Pick<Bundle, "slug" | "name" | "description" | "products">,
+  categories: Category[] = []
+): string {
+  const catById = new Map(categories.map((c) => [c.id, c.slug.toLowerCase().trim()]));
+
+  const childItems = bundle.products || [];
+  if (childItems.length > 0) {
+    const counts = new Map<string, number>();
+    for (const item of childItems) {
+      const s = item.category_id ? catById.get(item.category_id) : undefined;
+      if (s) {
+        counts.set(s, (counts.get(s) || 0) + 1);
+      }
+    }
+    let bestSlug = "";
+    let bestCount = 0;
+    for (const [slug, count] of Array.from(counts.entries())) {
+      if (count > bestCount) {
+        bestCount = count;
+        bestSlug = slug;
+      }
+    }
+    if (bestSlug) return bestSlug;
+  }
+
+  const hay = `${bundle.slug} ${bundle.name}`.toLowerCase();
+  if (
+    hay.includes("xmas-aura") ||
+    hay.includes("xmas aura") ||
+    hay.includes("zodiac-aura") ||
+    hay.includes("zodiac aura")
+  ) {
+    return "aura";
+  }
+  return "fashion";
 }
 
-export function shouldShowPedGender(product: Pick<Product, "category">): boolean {
+export function isFashionProduct(product: Pick<Product, "category" | "slug" | "name">): boolean {
+  const slug = resolveProductCategorySlug(product);
+  return slug === "fashion" || slug === "aura";
+}
+
+export function shouldShowPedGender(product: Pick<Product, "category" | "slug" | "name">): boolean {
   return isFashionProduct(product);
 }
 
-// ES5-safe meaningful letter/digit matcher (Latin, digits, Thai base letters/digits, Cyrillic)
-const MEANINGFUL_CHAR_REGEX = /[a-z0-9\u00C0-\u024F\u0400-\u04FF\u0E01-\u0E2E\u0E30\u0E32\u0E33\u0E40-\u0E46\u0E50-\u0E59]/gi;
+const MEANINGFUL_CHAR_REGEX =
+  /[a-z0-9\u00C0-\u024F\u0400-\u04FF\u0E01-\u0E2E\u0E30\u0E32\u0E33\u0E40-\u0E46\u0E50-\u0E59]/gi;
 
 function countMeaningfulChars(value: string): number {
   return (value.match(MEANINGFUL_CHAR_REGEX) ?? []).length;
@@ -71,13 +140,6 @@ export interface ProductSearchHelpers {
   translateProductDescription: (slug: string, fallbackDescription: string) => string;
 }
 
-/**
- * Smart catalog search (BUG-001):
- * - Rejects punctuation/symbol-only queries (e.g. "-", "@#$%") so hyphens inside descriptions don't cause false positives.
- * - Always matches product name, category, and tags.
- * - Matches product description only when the search token has >= 2 meaningful letter/digit characters
- *   (e.g. "เป็ด", "เอเลี่ยน" match cleanly, while single-character fragments like "ก" do not falsely match descriptions).
- */
 export function matchesProductSearch(
   product: Product,
   rawQuery: string,
@@ -86,7 +148,6 @@ export function matchesProductSearch(
   const q = rawQuery.trim().toLowerCase();
   if (!q) return true;
 
-  // Queries containing only punctuation/symbols should never match prose descriptions
   if (countMeaningfulChars(q) === 0) {
     return false;
   }
@@ -99,7 +160,7 @@ export function matchesProductSearch(
     product.name,
     product.category?.name ?? "",
     helpers.translateCategory(product.category?.slug, product.category?.name),
-    resolveCatalogCategory(product) ?? "",
+    resolveProductCategorySlug(product),
     ...(product.tags ?? []),
   ]
     .join(" ")
@@ -120,7 +181,6 @@ export function matchesProductSearch(
     if (primaryHaystack.includes(token)) {
       return true;
     }
-    // Avoid noisy 1-character substring matches inside long descriptions (e.g. "ก")
     if (meaningfulLen >= 2 && descriptionHaystack.includes(token)) {
       return true;
     }

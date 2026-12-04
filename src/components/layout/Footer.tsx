@@ -3,7 +3,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
-import { Disc as DiscordIcon, ArrowUpRight } from "lucide-react";
+import { Disc as DiscordIcon, ArrowUpRight, Youtube } from "lucide-react";
 import { siteConfig } from "@/config/site";
 import { useDiscordModal } from "@/context/DiscordModalContext";
 import { useLanguage } from "@/context/LanguageContext";
@@ -20,6 +20,7 @@ export function Footer({ settings }: { settings?: SiteSettings } = {}) {
       ? t.footer.defaultTagline
       : rawFooterText;
   const footerCopyright = settings?.footer.copyright || siteConfig.footer.copyright;
+  const youtubeUrl = settings?.social.youtube ?? siteConfig.social.youtube;
 
   if (pathname.startsWith("/admin")) {
     return null;
@@ -65,6 +66,18 @@ export function Footer({ settings }: { settings?: SiteSettings } = {}) {
               >
                 <DiscordIcon className="w-5 h-5" />
               </button>
+              {youtubeUrl && (
+                <a
+                  href={youtubeUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="w-10 h-10 rounded-xl bg-surface-2 border border-border flex items-center justify-center text-text-muted hover:text-red-400 hover:border-red-500/40 transition-colors focus:outline-none focus:ring-2 focus:ring-red-400"
+                  aria-label="YouTube Lowpoly Studio"
+                  title="YouTube @lowpolystudio_fivem"
+                >
+                  <Youtube className="w-5 h-5" />
+                </a>
+              )}
             </div>
           </div>
 
@@ -82,11 +95,6 @@ export function Footer({ settings }: { settings?: SiteSettings } = {}) {
               <li>
                 <Link href="/products" className="hover:text-accent transition-colors">
                   {t.footer.productsLink}
-                </Link>
-              </li>
-              <li>
-                <Link href="/collections" className="hover:text-accent transition-colors">
-                  {t.footer.collectionsLink}
                 </Link>
               </li>
               <li>
@@ -113,6 +121,18 @@ export function Footer({ settings }: { settings?: SiteSettings } = {}) {
               <span>{t.footer.joinDiscord}</span>
               <ArrowUpRight className="w-4 h-4" />
             </button>
+            {youtubeUrl && (
+              <a
+                href={youtubeUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 text-sm text-text-muted hover:text-red-400 transition-colors font-medium text-left"
+              >
+                <Youtube className="w-4 h-4 text-red-400 shrink-0" />
+                <span>YouTube (@lowpolystudio_fivem)</span>
+                <ArrowUpRight className="w-3.5 h-3.5" />
+              </a>
+            )}
           </div>
         </div>
 
