@@ -4,6 +4,8 @@ A dark-themed, high-performance 3D storefront and Admin CMS built for showcasing
 
 - **Live :** [https://lowpoly-studio.lowpoly-studio.workers.dev/](https://lowpoly-studio.lowpoly-studio.workers.dev/)
 - **QA Documentation (Test Cases, Bug Report & Retest):** [Test Cases - WebFMbyDiamond](https://docs.google.com/spreadsheets/d/1NhbWDwFJIh0IkQVVkFldY7I2vt3zqJ2JSEyshtS5jOQ/edit?usp=sharing)
+- **Auto-Testcase :**
+[Report](https://docs.google.com/document/d/1NpPePrj9hv_pyivdQN5cFDdPcaX1R2Ip/edit?usp=sharing&ouid=110284885629092927895&rtpof=true&sd=true)
 
 ---
 
