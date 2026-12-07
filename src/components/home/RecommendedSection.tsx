@@ -3,28 +3,44 @@
 import Image from "next/image";
 import Link from "next/link";
 import { motion } from "framer-motion";
-import { ArrowRight, Star, Layers, Activity, Images } from "lucide-react";
+import { ArrowRight, Star, Layers, Activity, Images, Box } from "lucide-react";
 import { ScrollReveal } from "@/components/ui/ScrollReveal";
 import { Button } from "@/components/ui/Button";
 import { Watermark } from "@/components/ui/Watermark";
 import { Product } from "@/types/product";
+import type { RecommendedItem } from "@/lib/data/home";
 import { getProductMedia } from "@/lib/product-images";
 import { shouldShowPedGender } from "@/lib/product-category";
 import { cn } from "@/lib/utils";
 import { useLanguage } from "@/context/LanguageContext";
 
 interface RecommendedSectionProps {
-  products: Product[];
+  items?: RecommendedItem[];
+  products?: Product[];
 }
 
-export function RecommendedSection({ products }: RecommendedSectionProps) {
+export function RecommendedSection({ items, products }: RecommendedSectionProps) {
   const {
     t,
     formatGender,
     formatPriceLocalized,
     translateCategory,
     translateProductDescription,
+    translateBundleDescription,
   } = useLanguage();
+
+  const resolvedItems: RecommendedItem[] =
+    items && items.length > 0
+      ? items
+      : (products || []).map((product) => ({
+          kind: "product" as const,
+          id: product.id,
+          product,
+        }));
+
+  if (resolvedItems.length === 0) {
+    return null;
+  }
 
   return (
     <section className="py-20 relative overflow-hidden">
@@ -48,13 +64,154 @@ export function RecommendedSection({ products }: RecommendedSectionProps) {
 
         {/* Alternating Left / Right Rows */}
         <div className="flex flex-col gap-12 sm:gap-16">
-          {products.map((product, index) => {
+          {resolvedItems.map((entry, index) => {
             const isReversed = index % 2 === 1;
+
+            if (entry.kind === "collection") {
+              const {
+                bundle,
+                coverUrl: coverSrc,
+                itemCount,
+                modelCount,
+                samplePolycount: samplePoly,
+                categorySlug,
+                categoryName,
+              } = entry;
+              const detailHref = `/collections/${bundle.slug}`;
+
+              return (
+                <ScrollReveal key={entry.id} delay={0.1}>
+                  <div
+                    className={cn(
+                      "rounded-card-lg bg-surface/60 border border-border p-6 sm:p-10 flex flex-col gap-8 items-center glass-card-hover relative overflow-hidden",
+                      isReversed ? "lg:flex-row-reverse" : "lg:flex-row"
+                    )}
+                  >
+                    {/* Big Collection Banner Column */}
+                    <Link
+                      href={detailHref}
+                      className="w-full lg:w-1/2 aspect-[16/10] relative rounded-card bg-surface-2/60 overflow-hidden flex items-center justify-center group p-6 select-none [-webkit-touch-callout:none] focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                      onContextMenu={(e) => e.preventDefault()}
+                      draggable={false}
+                      onDragStart={(e) => e.preventDefault()}
+                    >
+                      <div className="absolute inset-0 bg-radial-hero opacity-25 pointer-events-none" />
+
+                      <motion.div
+                        whileHover={{ scale: 1.05 }}
+                        transition={{ duration: 0.4 }}
+                        className="relative w-full h-full flex items-center justify-center pointer-events-none"
+                      >
+                        <Image
+                          src={coverSrc}
+                          alt={bundle.name}
+                          fill
+                          draggable={false}
+                          className="object-contain"
+                          sizes="(max-width: 1024px) 100vw, 540px"
+                        />
+                      </motion.div>
+
+                      <Watermark overlayOnly />
+
+                      {/* Category + Collection Badges */}
+                      <div className="absolute top-4 left-4 z-20 flex flex-wrap items-center gap-2">
+                        <span className="px-3 py-1 rounded-full bg-surface-2/90 border border-border text-[11px] font-semibold tracking-wider text-accent uppercase">
+                          {translateCategory(categorySlug, categoryName)}
+                        </span>
+                        <span className="px-2.5 py-1 rounded-full bg-surface/85 border border-border text-[11px] font-medium text-text-muted uppercase">
+                          {t.collections.collectionBadge}
+                        </span>
+                      </div>
+
+                      {/* Item Count Indicator */}
+                      {itemCount > 0 && (
+                        <div className="absolute bottom-4 left-4 z-20 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-surface/85 backdrop-blur-md border border-border text-[11px] font-medium text-text">
+                          <Layers className="w-3.5 h-3.5 text-accent" />
+                          <span>
+                            {itemCount} {t.collections.itemsInBundle}
+                          </span>
+                        </div>
+                      )}
+                    </Link>
+
+                    {/* Info Column */}
+                    <div className="w-full lg:w-1/2 flex flex-col justify-between">
+                      <div>
+                        <span className="text-xs font-semibold text-accent tracking-widest uppercase">
+                          {translateCategory(categorySlug, categoryName)} · {t.collections.collectionPack}
+                        </span>
+
+                        <Link href={detailHref} className="block group">
+                          <h3 className="text-2xl sm:text-3xl font-extrabold text-text mt-2 mb-4 tracking-tight group-hover:text-accent transition-colors">
+                            {bundle.name}
+                          </h3>
+                        </Link>
+
+                        <p className="text-text-muted text-sm sm:text-base leading-relaxed mb-6">
+                          {translateBundleDescription(bundle.slug, bundle.description)}
+                        </p>
+
+                        {/* Collection Specs Highlights */}
+                        <div className="grid grid-cols-2 gap-3 mb-8">
+                          <div className="flex items-center gap-2.5 p-3 rounded-xl bg-surface-2/50 border border-border/80">
+                            <Box className="w-4 h-4 text-accent shrink-0" />
+                            <div>
+                              <div className="text-[10px] text-text-muted uppercase tracking-wider">
+                                {t.productDetail.model3d}
+                              </div>
+                              <div className="text-sm font-semibold text-text">
+                                {modelCount || itemCount} {t.collections.itemsInBundle}
+                              </div>
+                            </div>
+                          </div>
+
+                          {samplePoly && (
+                            <div className="flex items-center gap-2.5 p-3 rounded-xl bg-surface-2/50 border border-border/80">
+                              <Layers className="w-4 h-4 text-accent shrink-0" />
+                              <div>
+                                <div className="text-[10px] text-text-muted uppercase tracking-wider">
+                                  {t.recommended.polycount}
+                                </div>
+                                <div className="text-sm font-semibold text-text">
+                                  {samplePoly.toLocaleString()} {t.recommended.polysUnit}
+                                </div>
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+
+                      {/* Bottom CTA Row */}
+                      <div className="pt-6 border-t border-border flex flex-wrap items-center justify-between gap-4">
+                        <div>
+                          <span className="text-xs text-text-muted block">
+                            {t.recommended.startingPrice}
+                          </span>
+                          <span className="text-2xl font-bold text-accent">
+                            {formatPriceLocalized(bundle.price, bundle.price_mode)}
+                          </span>
+                        </div>
+
+                        <Link href={detailHref}>
+                          <Button variant="secondary" className="group">
+                            <span>{t.recommended.viewDetails}</span>
+                            <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
+                          </Button>
+                        </Link>
+                      </div>
+                    </div>
+                  </div>
+                </ScrollReveal>
+              );
+            }
+
+            const { product } = entry;
             const { standaloneUrl, groupUrl } = getProductMedia(product);
             const hasGroupPreview = Boolean(groupUrl && groupUrl !== standaloneUrl);
 
             return (
-              <ScrollReveal key={product.id} delay={0.1}>
+              <ScrollReveal key={entry.id} delay={0.1}>
                 <div
                   className={cn(
                     "rounded-card-lg bg-surface/60 border border-border p-6 sm:p-10 flex flex-col gap-8 items-center glass-card-hover relative overflow-hidden",
@@ -62,7 +219,6 @@ export function RecommendedSection({ products }: RecommendedSectionProps) {
                   )}
                 >
                   {/* Big Image Column (01 standalone -> hover crossfade to G01 group) */}
-                  {/* NOTE: Client-side deterrents only; real asset protection comes from low-res preview models, signed URLs, rate limits, and Cloudflare. */}
                   <div
                     className="w-full lg:w-1/2 aspect-[4/3] relative rounded-card bg-surface-2/60 overflow-hidden flex items-center justify-center group p-8 select-none [-webkit-touch-callout:none]"
                     onContextMenu={(e) => e.preventDefault()}
@@ -99,10 +255,8 @@ export function RecommendedSection({ products }: RecommendedSectionProps) {
                       )}
                     </motion.div>
 
-                    {/* Subtle Watermark Overlay */}
                     <Watermark overlayOnly />
 
-                    {/* Category Badge (Models / Fashion) + Gender for Fashion only */}
                     <div className="absolute top-4 left-4 z-20 flex items-center gap-2">
                       <span className="px-3 py-1 rounded-full bg-surface-2/90 border border-border text-[11px] font-semibold tracking-wider text-accent uppercase">
                         {translateCategory(
@@ -117,7 +271,6 @@ export function RecommendedSection({ products }: RecommendedSectionProps) {
                       )}
                     </div>
 
-                    {/* 01 / G01 Indicator */}
                     {hasGroupPreview && (
                       <div className="absolute bottom-4 left-4 z-20 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-surface/85 backdrop-blur-md border border-border text-[10px] font-mono text-text-muted">
                         <Images className="w-3 h-3 text-accent" />
@@ -132,7 +285,6 @@ export function RecommendedSection({ products }: RecommendedSectionProps) {
                   {/* Info Column */}
                   <div className="w-full lg:w-1/2 flex flex-col justify-between">
                     <div>
-                      {/* Category Label */}
                       <span className="text-xs font-semibold text-accent tracking-widest uppercase">
                         {translateCategory(
                           product.category?.slug,
@@ -140,17 +292,14 @@ export function RecommendedSection({ products }: RecommendedSectionProps) {
                         )}
                       </span>
 
-                      {/* Title */}
                       <h3 className="text-2xl sm:text-3xl font-extrabold text-text mt-2 mb-4 tracking-tight">
                         {product.name}
                       </h3>
 
-                      {/* Description */}
                       <p className="text-text-muted text-sm sm:text-base leading-relaxed mb-6">
                         {translateProductDescription(product.slug, product.description)}
                       </p>
 
-                      {/* Specs Highlights */}
                       <div className="grid grid-cols-2 gap-3 mb-8">
                         {product.polycount && (
                           <div className="flex items-center gap-2.5 p-3 rounded-xl bg-surface-2/50 border border-border/80">
@@ -182,14 +331,13 @@ export function RecommendedSection({ products }: RecommendedSectionProps) {
                       </div>
                     </div>
 
-                    {/* Bottom CTA Row: Price & View Product Button */}
                     <div className="pt-6 border-t border-border flex flex-wrap items-center justify-between gap-4">
                       <div>
                         <span className="text-xs text-text-muted block">
                           {t.recommended.startingPrice}
                         </span>
                         <span className="text-2xl font-bold text-accent">
-                          {formatPriceLocalized(product.price)}
+                          {formatPriceLocalized(product.price, product.price_mode)}
                         </span>
                       </div>
 

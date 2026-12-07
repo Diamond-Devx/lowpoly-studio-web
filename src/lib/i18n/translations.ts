@@ -49,7 +49,12 @@ export interface TranslationDictionary {
     home: string;
     products: string;
     collections: string;
+    leaderboard: string;
+    faq: string;
     legal: string;
+    topup: string;
+    topupSoon: string;
+    support: string;
     discord: string;
     joinDiscordServer: string;
     loginWithDiscord: string;
@@ -130,6 +135,7 @@ export interface TranslationDictionary {
   product: {
     free: string;
     inquirePrice: string;
+    buyLabel: string;
     preview3d: string;
     standaloneShort: string;
     groupShort: string;
@@ -373,6 +379,15 @@ export interface TranslationDictionary {
     quick2: string;
     quick3: string;
     errorSend: string;
+    newReplyTitle: string;
+    newReplyQuotation: string;
+    clickToOpen: string;
+    quotationTitle: string;
+    quotationSubtotal: string;
+    quotationDiscount: string;
+    quotationTotal: string;
+    quotationPrint: string;
+    quotationOrderDiscord: string;
   };
   comingSoon: {
     defaultEyebrow: string;
@@ -394,7 +409,12 @@ const th: TranslationDictionary = {
     home: "หน้าแรก",
     products: "สินค้าทั้งหมด",
     collections: "คอลเลกชัน",
-    legal: "เงื่อนไข & นโยบาย",
+    leaderboard: "จัดอันดับ",
+    faq: "คำถามที่พบบ่อย",
+    legal: "เงื่อนไขบริการ",
+    topup: "เติมเงิน",
+    topupSoon: "ยังไม่พร้อมใช้งาน",
+    support: "ช่วยเหลือ",
     discord: "Discord",
     joinDiscordServer: "เข้าร่วมเซิร์ฟเวอร์ Discord",
     loginWithDiscord: "เข้าสู่ระบบด้วย Discord",
@@ -485,7 +505,8 @@ const th: TranslationDictionary = {
   },
   product: {
     free: "ฟรี",
-    inquirePrice: "สอบถามราคา",
+    inquirePrice: "ติดต่อสอบถามราคา",
+    buyLabel: "Buy",
     preview3d: "3D Preview",
     standaloneShort: "01 · รูปเดี่ยว",
     groupShort: "G01 · รูปรวม",
@@ -768,6 +789,15 @@ const th: TranslationDictionary = {
     quick2: "สอบถามวิธีติดตั้งใน FiveM",
     quick3: "สนใจสั่งทำโมเดล Custom",
     errorSend: "ส่งข้อความไม่สำเร็จ กรุณาลองใหม่อีกครั้ง",
+    newReplyTitle: "แอดมินตอบกลับแล้ว!",
+    newReplyQuotation: "ส่งใบเสนอราคาใหม่ให้คุณ",
+    clickToOpen: "คลิกเพื่อเปิดแชท",
+    quotationTitle: "ใบเสนอราคา (Quotation)",
+    quotationSubtotal: "ยอดรวมก่อนลด",
+    quotationDiscount: "ส่วนลด",
+    quotationTotal: "ยอดสุทธิ",
+    quotationPrint: "พิมพ์ / บันทึก PDF",
+    quotationOrderDiscord: "สั่งซื้อทาง Discord",
   },
   comingSoon: {
     defaultEyebrow: "COMING SOON",
@@ -788,9 +818,14 @@ const en: TranslationDictionary = {
   },
   nav: {
     home: "Home",
-    products: "Products",
+    products: "All Products",
     collections: "Collections",
-    legal: "Terms & Privacy",
+    leaderboard: "Rankings",
+    faq: "FAQ",
+    legal: "Terms of Service",
+    topup: "Top Up",
+    topupSoon: "Unavailable",
+    support: "Help",
     discord: "Discord",
     joinDiscordServer: "Join Discord Server",
     loginWithDiscord: "Sign in with Discord",
@@ -883,7 +918,8 @@ const en: TranslationDictionary = {
   },
   product: {
     free: "Free",
-    inquirePrice: "Inquire",
+    inquirePrice: "Contact for Price",
+    buyLabel: "Buy",
     preview3d: "3D Preview",
     standaloneShort: "01 · Standalone",
     groupShort: "G01 · Overview",
@@ -1166,6 +1202,15 @@ const en: TranslationDictionary = {
     quick2: "Ask about FiveM installation",
     quick3: "Interested in custom 3D models",
     errorSend: "Could not send message. Please try again.",
+    newReplyTitle: "New reply from Admin!",
+    newReplyQuotation: "Sent you a new quotation",
+    clickToOpen: "Click to open chat",
+    quotationTitle: "Quotation",
+    quotationSubtotal: "Subtotal",
+    quotationDiscount: "Discount",
+    quotationTotal: "Grand Total",
+    quotationPrint: "Print / Save PDF",
+    quotationOrderDiscord: "Order via Discord",
   },
   comingSoon: {
     defaultEyebrow: "COMING SOON",
@@ -1218,7 +1263,12 @@ const ru: TranslationDictionary = {
     home: "Главная",
     products: "Каталог",
     collections: "Наборы",
-    legal: "Условия и политика",
+    leaderboard: "Рейтинг",
+    faq: "FAQ",
+    legal: "Условия",
+    topup: "Пополнение",
+    topupSoon: "Скоро",
+    support: "Помощь",
     discord: "Discord",
     joinDiscordServer: "Присоединиться к Discord",
     loginWithDiscord: "Войти через Discord",
@@ -1311,7 +1361,8 @@ const ru: TranslationDictionary = {
   },
   product: {
     free: "Бесплатно",
-    inquirePrice: "По запросу",
+    inquirePrice: "Уточняйте цену",
+    buyLabel: "Buy",
     preview3d: "3D-превью",
     standaloneShort: "01 · Отдельно",
     groupShort: "G01 · Обзор",
@@ -1594,6 +1645,15 @@ const ru: TranslationDictionary = {
     quick2: "Вопрос по установке в FiveM",
     quick3: "Интересует кастомная модель",
     errorSend: "Не удалось отправить сообщение. Попробуйте снова.",
+    newReplyTitle: "Администратор ответил!",
+    newReplyQuotation: "Отправлено коммерческое предложение",
+    clickToOpen: "Нажмите, чтобы открыть чат",
+    quotationTitle: "Коммерческое предложение",
+    quotationSubtotal: "Подытог",
+    quotationDiscount: "Скидка",
+    quotationTotal: "Итого",
+    quotationPrint: "Печать / PDF",
+    quotationOrderDiscord: "Заказать в Discord",
   },
   comingSoon: {
     defaultEyebrow: "СКОРО ОТКРЫТИЕ",

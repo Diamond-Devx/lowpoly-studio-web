@@ -522,9 +522,7 @@ export function ProductCatalogClient({
                               </span>
                             )}
                             <span className="text-xl sm:text-2xl font-extrabold text-accent">
-                              {bundle.price !== undefined
-                                ? formatPriceLocalized(bundle.price)
-                                : t.product.inquirePrice}
+                              {formatPriceLocalized(bundle.price, bundle.price_mode)}
                             </span>
                           </div>
                         </div>

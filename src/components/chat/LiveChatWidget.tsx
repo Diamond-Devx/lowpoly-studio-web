@@ -11,15 +11,20 @@ import {
   Disc as DiscordIcon,
   Loader2,
   User,
+  BellRing,
+  FileText,
 } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
 import { useDiscordModal } from "@/context/DiscordModalContext";
 import { useAuth } from "@/context/AuthContext";
+import { QuotationCard } from "@/components/chat/QuotationCard";
 import { cn } from "@/lib/utils";
-import type { ChatMessage, ChatThread } from "@/lib/chat/store";
+import type { ChatMessage, ChatQuotation, ChatThread } from "@/lib/chat/store";
 
 const SESSION_STORAGE_KEY = "lp_chat_session_id";
 const NAME_STORAGE_KEY = "lp_chat_customer_name";
+const LAST_SEEN_ADMIN_KEY = "lp_chat_last_seen_admin_msg_id";
+const HAS_THREAD_KEY = "lp_chat_has_thread";
 
 function getOrCreateSessionId(): string {
   if (typeof window === "undefined") return "";
@@ -36,6 +41,44 @@ function getOrCreateSessionId(): string {
   }
 }
 
+function playNotificationChime() {
+  if (typeof window === "undefined") return;
+  try {
+    const AudioCtx =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    const now = ctx.currentTime;
+
+    const osc1 = ctx.createOscillator();
+    const gain1 = ctx.createGain();
+    osc1.type = "sine";
+    osc1.frequency.setValueAtTime(660, now);
+    osc1.frequency.exponentialRampToValueAtTime(880, now + 0.14);
+    gain1.gain.setValueAtTime(0.08, now);
+    gain1.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+
+    osc1.connect(gain1);
+    gain1.connect(ctx.destination);
+    osc1.start(now);
+    osc1.stop(now + 0.3);
+
+    window.setTimeout(() => {
+      ctx.close().catch(() => {});
+    }, 450);
+  } catch {
+    // Ignore autoplay-blocked audio errors
+  }
+}
+
+interface ReplyToastState {
+  id: string;
+  senderName: string;
+  preview: string;
+  isQuotation: boolean;
+}
+
 export function LiveChatWidget() {
   const pathname = usePathname();
   const prefersReducedMotion = useReducedMotion();
@@ -50,7 +93,31 @@ export function LiveChatWidget() {
   const [inputText, setInputText] = useState("");
   const [sending, setSending] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [hasThread, setHasThread] = useState(false);
+  const [unreadCount, setUnreadCount] = useState(0);
+  const [replyToast, setReplyToast] = useState<ReplyToastState | null>(null);
+
   const scrollEndRef = useRef<HTMLDivElement>(null);
+  const isOpenRef = useRef(isOpen);
+  isOpenRef.current = isOpen;
+  const lastSeenAdminIdRef = useRef<string>("");
+  const lastNotifiedAdminIdRef = useRef<string>("");
+
+  const markLatestAdminSeen = useCallback((list: ChatMessage[]) => {
+    const adminMsgs = list.filter((m) => m.sender === "admin");
+    const latest = adminMsgs[adminMsgs.length - 1];
+    if (latest) {
+      lastSeenAdminIdRef.current = latest.id;
+      lastNotifiedAdminIdRef.current = latest.id;
+      try {
+        window.localStorage.setItem(LAST_SEEN_ADMIN_KEY, latest.id);
+      } catch {
+        // Ignore storage write error
+      }
+    }
+    setUnreadCount(0);
+    setReplyToast(null);
+  }, []);
 
   useEffect(() => {
     const sid = getOrCreateSessionId();
@@ -62,10 +129,27 @@ export function LiveChatWidget() {
       } else if (user) {
         setCustomerName(user.globalName || user.username);
       }
+      const savedSeen = window.localStorage.getItem(LAST_SEEN_ADMIN_KEY);
+      if (savedSeen) {
+        lastSeenAdminIdRef.current = savedSeen;
+      }
+      if (window.localStorage.getItem(HAS_THREAD_KEY) === "1") {
+        setHasThread(true);
+      }
     } catch {
       if (user) setCustomerName(user.globalName || user.username);
     }
   }, [user]);
+
+  // Listen for global "lp:open-chat" events (triggered from FAQ / Support pages)
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const onOpenChat = () => {
+      setIsOpen(true);
+    };
+    window.addEventListener("lp:open-chat", onOpenChat);
+    return () => window.removeEventListener("lp:open-chat", onOpenChat);
+  }, []);
 
   const fetchThread = useCallback(async () => {
     if (!sessionId) return;
@@ -75,30 +159,108 @@ export function LiveChatWidget() {
       });
       if (!res.ok) return;
       const data = (await res.json()) as { ok: boolean; thread: ChatThread | null };
-      if (data.ok && data.thread) {
-        setMessages(data.thread.messages || []);
+      if (!data.ok || !data.thread) return;
+
+      const nextMessages = data.thread.messages || [];
+      setMessages(nextMessages);
+
+      if (nextMessages.length > 0) {
+        setHasThread(true);
+        try {
+          window.localStorage.setItem(HAS_THREAD_KEY, "1");
+        } catch {
+          // Ignore storage write error
+        }
+      }
+
+      const adminMsgs = nextMessages.filter((m) => m.sender === "admin");
+      const latestAdmin = adminMsgs[adminMsgs.length - 1];
+
+      if (!latestAdmin) return;
+
+      if (isOpenRef.current) {
+        markLatestAdminSeen(nextMessages);
+        return;
+      }
+
+      // Compute unread admin replies since last seen
+      const lastSeenIdx = lastSeenAdminIdRef.current
+        ? adminMsgs.findIndex((m) => m.id === lastSeenAdminIdRef.current)
+        : -1;
+      const unseenCount =
+        lastSeenIdx >= 0 ? adminMsgs.length - 1 - lastSeenIdx : adminMsgs.length;
+
+      if (unseenCount > 0) {
+        setUnreadCount(unseenCount);
+        if (lastNotifiedAdminIdRef.current !== latestAdmin.id) {
+          lastNotifiedAdminIdRef.current = latestAdmin.id;
+          const isQuotation = Boolean(latestAdmin.quotation);
+          const preview = isQuotation
+            ? `${t.chat.newReplyQuotation} (#${latestAdmin.quotation?.quoteNumber})`
+            : latestAdmin.text;
+
+          setReplyToast({
+            id: latestAdmin.id,
+            senderName: latestAdmin.senderName || t.chat.adminLabel,
+            preview,
+            isQuotation,
+          });
+          playNotificationChime();
+
+          if (
+            typeof window !== "undefined" &&
+            "Notification" in window &&
+            window.Notification.permission === "granted" &&
+            document.hidden
+          ) {
+            try {
+              new window.Notification(t.chat.newReplyTitle, {
+                body: preview,
+                icon: "/logo-192.png",
+              });
+            } catch {
+              // Ignore browser notification failure
+            }
+          }
+        }
       }
     } catch {
       // Ignore transient poll errors
     }
-  }, [sessionId]);
+  }, [sessionId, markLatestAdminSeen, t.chat.adminLabel, t.chat.newReplyQuotation, t.chat.newReplyTitle]);
 
+  // Initial thread fetch on mount
   useEffect(() => {
-    if (!isOpen || !sessionId) return;
+    if (!sessionId || pathname.startsWith("/admin")) return;
     fetchThread();
-    const timer = window.setInterval(fetchThread, 4500);
-    return () => window.clearInterval(timer);
-  }, [isOpen, sessionId, fetchThread]);
+  }, [sessionId, pathname, fetchThread]);
 
+  // Poll continuously while chat is open OR customer has an active thread (so replies pop up immediately!)
+  useEffect(() => {
+    if (!sessionId || pathname.startsWith("/admin")) return;
+    if (!isOpen && !hasThread) return;
+
+    const intervalMs = isOpen ? 4000 : 5500;
+    const timer = window.setInterval(fetchThread, intervalMs);
+    return () => window.clearInterval(timer);
+  }, [isOpen, hasThread, sessionId, pathname, fetchThread]);
+
+  // Mark admin messages seen when opening chat
   useEffect(() => {
     if (isOpen) {
+      markLatestAdminSeen(messages);
       scrollEndRef.current?.scrollIntoView({ behavior: "smooth" });
     }
-  }, [messages.length, isOpen]);
+  }, [isOpen, messages, markLatestAdminSeen]);
 
   if (pathname.startsWith("/admin")) {
     return null;
   }
+
+  const openChatWidget = () => {
+    setIsOpen(true);
+    markLatestAdminSeen(messages);
+  };
 
   const sendMessage = async (rawText: string) => {
     const clean = rawText.trim();
@@ -111,8 +273,19 @@ export function LiveChatWidget() {
         if (customerName.trim()) {
           window.localStorage.setItem(NAME_STORAGE_KEY, customerName.trim());
         }
+        window.localStorage.setItem(HAS_THREAD_KEY, "1");
       } catch {
         // Ignore storage write error
+      }
+      setHasThread(true);
+
+      // Politely request desktop notification permission once when customer initiates chat
+      if (
+        typeof window !== "undefined" &&
+        "Notification" in window &&
+        window.Notification.permission === "default"
+      ) {
+        window.Notification.requestPermission().catch(() => {});
       }
 
       const res = await fetch("/api/chat", {
@@ -143,6 +316,16 @@ export function LiveChatWidget() {
     sendMessage(inputText);
   };
 
+  const handleOrderQuotationDiscord = (q: ChatQuotation) => {
+    setIsOpen(false);
+    openDiscordModal({
+      name: `ใบเสนอราคา #${q.quoteNumber} (${q.items.length} รายการ)`,
+      slug: "",
+      price: q.total,
+      urlPath: "/products",
+    });
+  };
+
   const formatTime = (iso: string) => {
     try {
       const loc = locale === "ru" ? "ru-RU" : locale === "en" ? "en-US" : "th-TH";
@@ -156,6 +339,61 @@ export function LiveChatWidget() {
 
   return (
     <div className="fixed bottom-5 right-5 z-[55] flex flex-col items-end gap-3">
+      {/* Pop-up Reply Notification Toast when Chat is Closed */}
+      <AnimatePresence>
+        {!isOpen && replyToast && (
+          <motion.div
+            key={replyToast.id}
+            initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 16, scale: 0.94 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 12, scale: 0.94 }}
+            transition={{ duration: prefersReducedMotion ? 0.01 : 0.24 }}
+            className="w-[calc(100vw-2.5rem)] sm:w-[340px] rounded-2xl bg-surface/95 backdrop-blur-xl border border-accent/60 shadow-[0_0_32px_rgba(59,158,255,0.35)] p-3.5 flex items-start gap-3"
+          >
+            <button
+              type="button"
+              onClick={openChatWidget}
+              className="flex-1 flex items-start gap-3 text-left min-w-0"
+            >
+              <div className="w-10 h-10 rounded-xl bg-accent/20 border border-accent/45 flex items-center justify-center text-accent shrink-0 relative">
+                {replyToast.isQuotation ? (
+                  <FileText className="w-5 h-5" />
+                ) : (
+                  <BellRing className="w-5 h-5 animate-bounce" />
+                )}
+                <span className="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-rose-500 ring-2 ring-surface animate-ping" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-1.5">
+                  <span className="text-xs font-extrabold text-accent">
+                    {t.chat.newReplyTitle}
+                  </span>
+                </div>
+                <div className="text-[11px] font-semibold text-text truncate">
+                  {replyToast.senderName}
+                </div>
+                <p className="text-xs text-text-muted line-clamp-2 mt-0.5 leading-snug">
+                  {replyToast.preview}
+                </p>
+                <span className="inline-block text-[10px] font-semibold text-accent mt-1">
+                  {t.chat.clickToOpen} →
+                </span>
+              </div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setReplyToast(null)}
+              aria-label="ปิดการแจ้งเตือน"
+              className="p-1 rounded-lg text-text-muted hover:text-text hover:bg-surface-2 shrink-0"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Main Chat Panel */}
       <AnimatePresence>
         {isOpen && (
           <motion.div
@@ -165,7 +403,7 @@ export function LiveChatWidget() {
             transition={{ duration: prefersReducedMotion ? 0.01 : 0.22 }}
             role="dialog"
             aria-label={t.chat.headerTitle}
-            className="w-[calc(100vw-2.5rem)] sm:w-[390px] max-h-[76vh] rounded-3xl bg-surface/95 backdrop-blur-xl border border-accent/35 shadow-glow-lg flex flex-col overflow-hidden"
+            className="w-[calc(100vw-2.5rem)] sm:w-[400px] max-h-[78vh] rounded-3xl bg-surface/95 backdrop-blur-xl border border-accent/35 shadow-glow-lg flex flex-col overflow-hidden"
           >
             {/* Header */}
             <div className="px-4 py-3.5 bg-surface-2/85 border-b border-border flex items-center justify-between gap-2 shrink-0">
@@ -232,7 +470,7 @@ export function LiveChatWidget() {
             </div>
 
             {/* Messages Area */}
-            <div className="flex-1 overflow-y-auto p-4 flex flex-col gap-3 min-h-[220px] max-h-[340px]">
+            <div className="flex-1 overflow-y-auto p-4 flex flex-col gap-3 min-h-[220px] max-h-[380px]">
               {/* Welcome System Bubble */}
               <div className="flex flex-col items-start gap-1">
                 <span className="text-[10px] text-text-muted px-1">{t.chat.adminLabel}</span>
@@ -270,19 +508,30 @@ export function LiveChatWidget() {
                     )}
                   >
                     <span className="text-[10px] text-text-muted px-1">
-                      {isCustomer ? msg.senderName || t.chat.youLabel : msg.senderName || t.chat.adminLabel}{" "}
+                      {isCustomer
+                        ? msg.senderName || t.chat.youLabel
+                        : msg.senderName || t.chat.adminLabel}{" "}
                       · {formatTime(msg.createdAt)}
                     </span>
-                    <div
-                      className={cn(
-                        "max-w-[85%] rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed whitespace-pre-wrap break-words",
-                        isCustomer
-                          ? "rounded-tr-sm bg-accent text-white shadow-glow"
-                          : "rounded-tl-sm bg-surface-2 border border-accent/30 text-text"
-                      )}
-                    >
-                      {msg.text}
-                    </div>
+
+                    {msg.quotation ? (
+                      <QuotationCard
+                        quotation={msg.quotation}
+                        compact
+                        onOrderDiscord={handleOrderQuotationDiscord}
+                      />
+                    ) : (
+                      <div
+                        className={cn(
+                          "max-w-[85%] rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed whitespace-pre-wrap break-words",
+                          isCustomer
+                            ? "rounded-tr-sm bg-accent text-white shadow-glow"
+                            : "rounded-tl-sm bg-surface-2 border border-accent/30 text-text"
+                        )}
+                      >
+                        {msg.text}
+                      </div>
+                    )}
                   </div>
                 );
               })}
@@ -326,13 +575,18 @@ export function LiveChatWidget() {
         )}
       </AnimatePresence>
 
-      {/* Floating Toggle Button */}
+      {/* Floating Toggle Button with Unread Notification Badge */}
       <button
         type="button"
-        onClick={() => setIsOpen((prev) => !prev)}
+        onClick={() => (isOpen ? setIsOpen(false) : openChatWidget())}
         aria-label={t.chat.fabLabel}
         className="group relative inline-flex items-center gap-2.5 h-12 pl-4 pr-4 rounded-full bg-accent hover:bg-accent-hover text-white font-semibold text-sm shadow-glow-lg border border-white/20 transition-transform hover:scale-105 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
       >
+        {!isOpen && unreadCount > 0 && (
+          <span className="absolute -top-2 -left-2 min-w-[22px] h-[22px] px-1.5 rounded-full bg-rose-500 text-white text-[11px] font-extrabold flex items-center justify-center shadow-lg ring-2 ring-surface animate-bounce">
+            {unreadCount}
+          </span>
+        )}
         <span className="relative flex items-center justify-center">
           {isOpen ? (
             <X className="w-5 h-5" />
@@ -340,7 +594,12 @@ export function LiveChatWidget() {
             <MessageCircle className="w-5 h-5" />
           )}
           {!isOpen && (
-            <span className="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-emerald-400 ring-2 ring-accent animate-pulse" />
+            <span
+              className={cn(
+                "absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full ring-2 ring-accent",
+                unreadCount > 0 ? "bg-rose-400 animate-ping" : "bg-emerald-400 animate-pulse"
+              )}
+            />
           )}
         </span>
         <span>{t.chat.fabLabel}</span>

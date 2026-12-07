@@ -1,5 +1,9 @@
 import { mockBundles } from "@/data/mock";
-import { getProductVideosMap } from "@/lib/data/site-settings";
+import {
+  getBundlePriceModesMap,
+  getProductPriceModesMap,
+  getProductVideosMap,
+} from "@/lib/data/site-settings";
 import { getDefaultMatchedVideoUrl } from "@/lib/youtube";
 import {
   createAdminSupabaseClient,
@@ -7,7 +11,7 @@ import {
   createServerSupabaseClient,
   getAdminSession,
 } from "@/lib/supabase/server";
-import { Bundle, ItemType, PedGender, Product } from "@/types/product";
+import { Bundle, ItemType, PedGender, PriceMode, Product } from "@/types/product";
 
 interface RawBundleItemProduct {
   id: string;
@@ -54,7 +58,9 @@ const BUNDLE_SELECT = `
 
 function mapBundleRow(
   row: RawBundleRow,
-  productVideosMap: Record<string, string> = {}
+  productVideosMap: Record<string, string> = {},
+  bundlePriceModesMap: Record<string, PriceMode> = {},
+  productPriceModesMap: Record<string, PriceMode> = {}
 ): Bundle {
   const products: Product[] = [];
   for (const item of row.bundle_items || []) {
@@ -76,6 +82,7 @@ function mapBundleRow(
       polycount: rawP.polycount ?? undefined,
       texture_count: rawP.texture_count ?? undefined,
       price: rawP.price !== null && rawP.price !== undefined ? Number(rawP.price) : undefined,
+      price_mode: productPriceModesMap[rawP.slug],
       badge: rawP.badge || undefined,
       model_url: rawP.model_url || undefined,
       video_url: videoUrl,
@@ -96,6 +103,7 @@ function mapBundleRow(
     description: row.description || "",
     cover_url: row.cover_url || undefined,
     price: row.price !== null && row.price !== undefined ? Number(row.price) : undefined,
+    price_mode: bundlePriceModesMap[row.slug],
     is_published: Boolean(row.is_published),
     created_at: row.created_at || undefined,
     products,
@@ -115,21 +123,24 @@ export async function getBundles(): Promise<Bundle[]> {
   }
 
   try {
-    const [{ data, error }, productVideosMap] = await Promise.all([
-      supabase
-        .from("bundles")
-        .select(BUNDLE_SELECT)
-        .eq("is_published", true)
-        .order("created_at", { ascending: false }),
-      getProductVideosMap(),
-    ]);
+    const [{ data, error }, productVideosMap, bundlePriceModesMap, productPriceModesMap] =
+      await Promise.all([
+        supabase
+          .from("bundles")
+          .select(BUNDLE_SELECT)
+          .eq("is_published", true)
+          .order("created_at", { ascending: false }),
+        getProductVideosMap(),
+        getBundlePriceModesMap(),
+        getProductPriceModesMap(),
+      ]);
 
     if (error || !data) {
       return mockBundles.filter((b) => b.is_published);
     }
 
     return (data as unknown as RawBundleRow[]).map((row) =>
-      mapBundleRow(row, productVideosMap)
+      mapBundleRow(row, productVideosMap, bundlePriceModesMap, productPriceModesMap)
     );
   } catch {
     return mockBundles.filter((b) => b.is_published);
@@ -143,21 +154,31 @@ export async function getBundleBySlug(slug: string): Promise<Bundle | null> {
   }
 
   try {
-    const [{ data, error }, productVideosMap] = await Promise.all([
-      supabase
-        .from("bundles")
-        .select(BUNDLE_SELECT)
-        .eq("slug", slug)
-        .eq("is_published", true)
-        .maybeSingle(),
-      getProductVideosMap(),
-    ]);
+    const [{ data, error }, productVideosMap, bundlePriceModesMap, productPriceModesMap] =
+      await Promise.all([
+        supabase
+          .from("bundles")
+          .select(BUNDLE_SELECT)
+          .eq("slug", slug)
+          .eq("is_published", true)
+          .maybeSingle(),
+        getProductVideosMap(),
+        getBundlePriceModesMap(),
+        getProductPriceModesMap(),
+      ]);
 
     if (error) {
       return mockBundles.find((b) => b.is_published && b.slug === slug) || null;
     }
 
-    return data ? mapBundleRow(data as unknown as RawBundleRow, productVideosMap) : null;
+    return data
+      ? mapBundleRow(
+          data as unknown as RawBundleRow,
+          productVideosMap,
+          bundlePriceModesMap,
+          productPriceModesMap
+        )
+      : null;
   } catch {
     return mockBundles.find((b) => b.is_published && b.slug === slug) || null;
   }
@@ -168,16 +189,19 @@ export async function getAllBundlesAdmin(): Promise<Bundle[]> {
   const supabase = session?.supabase ?? createServerSupabaseClient();
   if (!supabase) return mockBundles;
 
-  const [{ data, error }, productVideosMap] = await Promise.all([
-    supabase
-      .from("bundles")
-      .select(BUNDLE_SELECT)
-      .order("created_at", { ascending: false }),
-    getProductVideosMap(),
-  ]);
+  const [{ data, error }, productVideosMap, bundlePriceModesMap, productPriceModesMap] =
+    await Promise.all([
+      supabase
+        .from("bundles")
+        .select(BUNDLE_SELECT)
+        .order("created_at", { ascending: false }),
+      getProductVideosMap(),
+      getBundlePriceModesMap(),
+      getProductPriceModesMap(),
+    ]);
 
   if (error || !data) return [];
   return (data as unknown as RawBundleRow[]).map((row) =>
-    mapBundleRow(row, productVideosMap)
+    mapBundleRow(row, productVideosMap, bundlePriceModesMap, productPriceModesMap)
   );
 }

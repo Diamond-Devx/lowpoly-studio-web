@@ -89,17 +89,35 @@ export function Footer({ settings }: { settings?: SiteSettings } = {}) {
             <ul className="flex flex-col gap-2.5 text-sm text-text-muted">
               <li>
                 <Link href="/" className="hover:text-accent transition-colors">
-                  {t.footer.homeLink}
+                  {t.nav.home}
                 </Link>
               </li>
               <li>
                 <Link href="/products" className="hover:text-accent transition-colors">
-                  {t.footer.productsLink}
+                  {t.nav.products}
+                </Link>
+              </li>
+              <li>
+                <Link href="/faq" className="hover:text-accent transition-colors">
+                  {t.nav.faq}
                 </Link>
               </li>
               <li>
                 <Link href="/legal" className="hover:text-accent transition-colors">
-                  {t.footer.legalLink}
+                  {t.nav.legal}
+                </Link>
+              </li>
+              <li>
+                <Link href="/topup" className="hover:text-accent transition-colors inline-flex items-center gap-1.5">
+                  <span>{t.nav.topup}</span>
+                  <span className="px-1.5 py-0.5 rounded bg-amber-500/15 border border-amber-400/30 text-[10px] text-amber-300">
+                    {t.nav.topupSoon}
+                  </span>
+                </Link>
+              </li>
+              <li>
+                <Link href="/support" className="hover:text-accent transition-colors">
+                  {t.nav.support}
                 </Link>
               </li>
             </ul>

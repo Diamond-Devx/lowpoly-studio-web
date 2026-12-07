@@ -15,7 +15,12 @@ A dark-themed, high-performance 3D storefront and Admin CMS built for showcasing
 - **Smart Catalog & Filtering:** Live search across product names, categories, tags, and meaningful multi-character keywords (with symbol/single-character noise filtering), category chips (`Fashion` / `Models`), and sorting.
 - **Quick-View Modal & Deep Product Detail Page:** Shared-element Framer Motion 3D Quick-View modal with keyboard navigation (`←` / `→` / `Esc`), paired with a full detail page featuring FiveM stream formats (`.ydr` / `.ytd`), live `.glb` preview size, FiveM polycount performance meter, 4-step installation guide with copyable `server.cfg` snippet, lightbox gallery, and FAQ.
 - **Category-Aware Metadata:** Automatically hides character gender badges on 3D Assets/Models while retaining them for wearable Fashion items.
-- **Supabase Backend & Admin CMS (`/admin`):** Full CRUD for products, categories, bundles (`/collections`), and site settings with Row Level Security (`is_admin()`), `.glb` upload with live 3D preview, and browser-side WebP conversion + watermark burn-in.
+- **Flexible Pricing Modes (`Buy` / `Contact for Price` / `Free`):** Configurable per-product and per-collection pricing modes displaying either fixed prices with a `Buy` badge, `ติดต่อสอบถามราคา` (Contact for Price), or `Free` across storefront cards, Quick-View, and detail pages.
+- **Full Storefront Navigation & Pages:** Dedicated pages for **Home (`/`)**, **All Products (`/products`)**, **Rankings & Trusted Servers (`/leaderboard`)**, **FAQ (`/faq` — including Company Receipt BETA info)**, **Terms of Service (`/legal`)**, **Top Up — Coming Soon (`/topup`)**, and **Support Center (`/support`)**.
+- **Homepage Inline Stats & Store Polycount Calculator:** Admin quick-editor directly on the homepage (and `/admin/settings`) to calculate average/max Polycount from store products, toggle stat visibility, and add/remove stat cards.
+- **Top Spenders Leaderboard & Trusted FiveM Servers:** Homepage bottom showcase + `/leaderboard` page, fully editable from `/admin/rankings` (with avatar/logo upload, spending amounts, badges, and server links).
+- **Live Chat (Beta) with Reply Popup Alerts & In-Chat Quotations:** Customer `LiveChatWidget` with background reply polling, animated notification popups, unread badges, and sound chimes; paired with `/admin/chat` Quotation Builder (pick store products/bundles + discounts/promotions managed in `/admin/promotions`) and printable PDF quotation cards.
+- **Supabase Backend & Admin CMS (`/admin`):** Full CRUD for products, categories, bundles (`/collections`), live chat & quotations (`/admin/chat`), promotions (`/admin/promotions`), rankings & trusted servers (`/admin/rankings`), and site settings with `.glb` upload, live 3D preview, and browser-side WebP conversion + watermark burn-in.
 - **Discord OAuth2 & Smart Inquiry:** Signed HttpOnly cookie session login via Discord OAuth2 plus pre-filled product inquiry copy-to-clipboard modal.
 
 ---
@@ -34,11 +39,15 @@ A dark-themed, high-performance 3D storefront and Admin CMS built for showcasing
 
 ---
 
-## Recent Release Highlights (`v1.1`)
+## Recent Release Highlights (`v1.2.0`)
 
-- **BUG-001:** Fixed catalog search false positives when typing punctuation-only (`-`, `@#$%`) or single-character (`ก`) queries against product descriptions while preserving Thai/English keyword search (`เป็ด`, `เอเลี่ยน`, `Duck`, `Alien`, `Models`).
-- **IMP-001:** Removed character gender badges (`ชาย-หญิง`) from 3D Assets/Models across catalog cards, Quick-View modal, detail pages, and homepage sections (displayed only for `Fashion` items).
-- **IMP-002:** Enriched full product detail pages (`/products/[slug]`) with 3D multi-angle camera presets, deep file/format specs, live preview `.glb` size, FiveM polycount performance meter, package checklist, 4-step installation guide with copyable `server.cfg`, and FAQ.
+- **Pricing Modes:** Added `ระบุราคา / Buy`, `ติดต่อสอบถามราคา` (Contact for Price), and `Free` modes across Product & Collection editors and storefront views.
+- **Navigation & Pages:** Expanded navigation with `/leaderboard`, `/faq` (including **Company Receipt — Experimental / ใบเสร็จรับเงินสำหรับบริษัท (ทดลอง)**), `/topup` (Unavailable / Coming Soon), and `/support`.
+- **Homepage Polycount Calculator & Stats Controls:** Added inline Admin stats editor on the homepage with one-click Polycount calculation from store products plus add/show/hide stat toggles.
+- **Rankings & Trusted Servers (`/admin/rankings`):** Added Top Customers/Servers leaderboard and Trusted FiveM Servers showcase at the bottom of the homepage and `/leaderboard`, editable with image uploads and spending amounts.
+- **Live Chat Quotations, Promotions & Reply Popups:** Fixed Admin chat back navigation (`AdminShell` + back buttons), added customer popup reply notifications & unread badges, built in-chat Quotation Builder selecting store products/collections with discounts, and added `/admin/promotions` CRUD.
+
+> Earlier milestones (`v1.0.0` – `v1.1.3`) are documented in [CHANGELOG.md](./CHANGELOG.md).
 
 ---
 

@@ -41,6 +41,7 @@ export const productFormSchema = z.object({
   polycount: z.number().int().min(0).max(5000000).nullable().optional(),
   texture_count: z.number().int().min(0).max(500).nullable().optional(),
   price: z.number().min(0).max(10000000).nullable().optional(),
+  price_mode: z.enum(["buy", "contact", "free"]).optional(),
   badge: z.string().trim().max(24).optional().nullable(),
   model_url: urlOrPathSchema.optional().nullable(),
   video_url: urlOrPathSchema.optional().nullable(),
@@ -80,11 +81,24 @@ export const bundleFormSchema = z.object({
   description: z.string().trim().max(2000).default(""),
   cover_url: urlOrPathSchema.optional().nullable(),
   price: z.number().min(0).max(10000000).nullable().optional(),
+  price_mode: z.enum(["buy", "contact", "free"]).optional(),
   is_published: z.boolean().default(true),
   product_ids: z.array(z.string().uuid()).default([]),
 });
 
 export type BundleFormInput = z.infer<typeof bundleFormSchema>;
+
+export const statItemSchema = z.object({
+  id: z.string().min(1),
+  label: z.string().trim().min(1).max(60),
+  value: z.number().min(0).max(9999999),
+  prefix: z.string().max(12).optional(),
+  suffix: z.string().max(12).optional(),
+  visible: z.boolean().optional(),
+  autoMode: z
+    .enum(["manual", "model_count", "avg_polycount", "max_polycount", "trusted_servers"])
+    .optional(),
+});
 
 export const siteSettingsFormSchema = z.object({
   hero: z.object({
@@ -96,18 +110,7 @@ export const siteSettingsFormSchema = z.object({
     ctaButtonText: z.string().trim().min(1).max(60),
     discordButtonText: z.string().trim().min(1).max(60),
   }),
-  stats: z
-    .array(
-      z.object({
-        id: z.string().min(1),
-        label: z.string().trim().min(1).max(60),
-        value: z.number().min(0).max(9999999),
-        prefix: z.string().max(10).optional(),
-        suffix: z.string().max(10).optional(),
-      })
-    )
-    .min(1)
-    .max(6),
+  stats: z.array(statItemSchema).min(1).max(8),
   social: z.object({
     discord: z.string().trim().url("กรุณาใส่ลิงก์ Discord ที่ถูกต้อง"),
     youtube: z
@@ -126,3 +129,53 @@ export const siteSettingsFormSchema = z.object({
 });
 
 export type SiteSettingsFormInput = z.infer<typeof siteSettingsFormSchema>;
+
+export const homeStatsOnlySchema = z.array(statItemSchema).min(1).max(8);
+export type HomeStatsOnlyInput = z.infer<typeof homeStatsOnlySchema>;
+
+export const leaderboardEntrySchema = z.object({
+  id: z.string().min(1),
+  name: z.string().trim().min(1, "กรุณาระบุชื่อลูกค้า/เซิร์ฟเวอร์").max(80),
+  type: z.enum(["server", "customer"]).default("server"),
+  avatarUrl: urlOrPathSchema.optional(),
+  amount: z.number().min(0).max(100000000),
+  badge: z.string().trim().max(40).optional(),
+  note: z.string().trim().max(160).optional(),
+});
+
+export const trustedServerSchema = z.object({
+  id: z.string().min(1),
+  name: z.string().trim().min(1, "กรุณาระบุชื่อเซิร์ฟเวอร์").max(80),
+  logoUrl: urlOrPathSchema.optional(),
+  description: z.string().trim().max(200).optional(),
+  discordUrl: z
+    .string()
+    .trim()
+    .refine(
+      (val) => val === "" || /^https?:\/\//i.test(val),
+      "ลิงก์ต้องขึ้นต้นด้วย http:// หรือ https://"
+    )
+    .optional(),
+  totalSpent: z.number().min(0).max(100000000).optional(),
+});
+
+export const rankingsFormSchema = z.object({
+  leaderboard: z.array(leaderboardEntrySchema).max(50),
+  trustedServers: z.array(trustedServerSchema).max(60),
+});
+
+export type RankingsFormInput = z.infer<typeof rankingsFormSchema>;
+
+export const promoOptionSchema = z.object({
+  id: z.string().min(1),
+  code: z.string().trim().max(32).optional(),
+  title: z.string().trim().min(1, "กรุณาระบุชื่อโปรโมชั่น").max(120),
+  description: z.string().trim().max(400).default(""),
+  discountType: z.enum(["percent", "fixed"]).default("percent"),
+  discountValue: z.number().min(0).max(10000000),
+  minAmount: z.number().min(0).max(10000000).optional(),
+  isActive: z.boolean().default(true),
+});
+
+export const promotionsFormSchema = z.array(promoOptionSchema).max(50);
+export type PromotionsFormInput = z.infer<typeof promotionsFormSchema>;

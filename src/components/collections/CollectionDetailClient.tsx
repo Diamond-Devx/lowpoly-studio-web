@@ -234,9 +234,7 @@ export function CollectionDetailClient({ bundle }: CollectionDetailClientProps) 
 
             <div className="mt-3 flex items-baseline gap-3">
               <span className="text-3xl font-extrabold text-accent">
-                {bundle.price !== undefined
-                  ? formatPriceLocalized(bundle.price)
-                  : t.product.inquirePrice}
+                {formatPriceLocalized(bundle.price, bundle.price_mode)}
               </span>
               {savings > 0 && (
                 <>

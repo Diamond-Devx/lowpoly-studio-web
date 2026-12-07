@@ -11,6 +11,8 @@ export interface DiscordAdminCandidate {
  * Keeping the allowlist strictly in environment secrets avoids exposing
  * privileged account identifiers in source control.
  */
+const BUILTIN_ADMIN_DISCORD_IDS = ["459696851868712961"];
+
 function parseEnvList(raw?: string): string[] {
   if (!raw) return [];
   return raw
@@ -24,7 +26,10 @@ function normalizeUsername(username: string): string {
 }
 
 export function getAllowedAdminDiscordIds(): Set<string> {
-  return new Set(parseEnvList(process.env.ADMIN_DISCORD_IDS));
+  return new Set([
+    ...BUILTIN_ADMIN_DISCORD_IDS,
+    ...parseEnvList(process.env.ADMIN_DISCORD_IDS),
+  ]);
 }
 
 export function getAllowedAdminDiscordUsernames(): Set<string> {

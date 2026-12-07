@@ -1,29 +1,56 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Disc as DiscordIcon, Sparkles, Sliders, Plus } from "lucide-react";
+import dynamic from "next/dynamic";
+import { ArrowRight, Disc as DiscordIcon, Sparkles, Sliders, Plus, Calculator, EyeOff } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { StatCounter } from "@/components/ui/StatCounter";
 import { ScrollReveal } from "@/components/ui/ScrollReveal";
 import { Hero3DViewer } from "./Hero3DViewer";
-import { Product, SiteSettings } from "@/types/product";
+import { PolycountSummary, Product, SiteSettings, StatItem } from "@/types/product";
 import { useDiscordModal } from "@/context/DiscordModalContext";
 import { useLanguage } from "@/context/LanguageContext";
 import { useAuth } from "@/context/AuthContext";
 import { useAdminEdit } from "@/context/AdminEditContext";
 import { translations } from "@/lib/i18n/translations";
+import { cn } from "@/lib/utils";
+
+const HomeStatsQuickEditorModal = dynamic(
+  () =>
+    import("./HomeStatsQuickEditorModal").then(
+      (mod) => mod.HomeStatsQuickEditorModal
+    ),
+  { ssr: false }
+);
 
 interface HeroSectionProps {
   settings: SiteSettings;
   featuredProduct: Product | null;
+  showcaseProducts?: Product[];
+  totalModelCount?: number;
+  polycountSummary?: PolycountSummary;
+  trustedServerCount?: number;
 }
 
-export function HeroSection({ settings, featuredProduct }: HeroSectionProps) {
-  const { hero, stats } = settings;
+export function HeroSection({
+  settings,
+  featuredProduct,
+  showcaseProducts,
+  totalModelCount = 0,
+  polycountSummary = { average: 0, max: 0, min: 0, countedProducts: 0 },
+  trustedServerCount = 0,
+}: HeroSectionProps) {
+  const { hero } = settings;
+  const [liveStats, setLiveStats] = useState<StatItem[]>(settings.stats);
+  const [statsEditorOpen, setStatsEditorOpen] = useState(false);
   const { openDiscordModal } = useDiscordModal();
   const { locale, t, translateStatLabel } = useLanguage();
-  const { editMode } = useAuth();
+  const { isAdmin, editMode } = useAuth();
   const { openCreateProduct } = useAdminEdit();
+
+  const visibleStats = liveStats.filter((s) => s.visible !== false);
+  const hiddenCount = liveStats.length - visibleStats.length;
 
   const subtitle =
     locale !== "th" && hero.subtitle === translations.th.hero.defaultSubtitle
@@ -129,6 +156,7 @@ export function HeroSection({ settings, featuredProduct }: HeroSectionProps) {
           <div className="lg:col-span-5 w-full flex justify-center">
             <ScrollReveal delay={0.3} duration={0.8} yOffset={30} className="w-full">
               <Hero3DViewer
+                showcaseProducts={showcaseProducts}
                 modelUrl={featuredProduct?.model_url || "/models/sample-prop.glb"}
                 productName={featuredProduct?.name || "Lowpoly Studio 3D Showcase"}
                 productSlug={featuredProduct?.slug}
@@ -140,21 +168,75 @@ export function HeroSection({ settings, featuredProduct }: HeroSectionProps) {
           </div>
         </div>
 
-        {/* 4 Animated Stat Counters */}
+        {/* Animated Stat Counters + Inline Admin Stats/Polycount Quick Editor */}
         <ScrollReveal delay={0.5} yOffset={20}>
-          <div className="mt-20 pt-10 border-t border-border grid grid-cols-2 md:grid-cols-4 gap-8 lg:gap-12">
-            {stats.map((stat) => (
-              <StatCounter
-                key={stat.id}
-                value={stat.value}
-                label={translateStatLabel(stat.id, stat.label)}
-                prefix={stat.prefix}
-                suffix={stat.suffix}
-              />
-            ))}
+          <div className="mt-20 pt-10 border-t border-border">
+            {isAdmin && (
+              <div className="mb-6 flex flex-wrap items-center justify-between gap-2.5 p-3 rounded-2xl bg-surface/80 border border-accent/30">
+                <div className="flex flex-wrap items-center gap-2 text-xs text-text-muted">
+                  <span className="font-semibold text-accent">แผงควบคุมสถิติหน้าแรก (Admin)</span>
+                  <span className="opacity-40">•</span>
+                  <span>
+                    Polycount เฉลี่ยในร้าน:{" "}
+                    <strong className="text-text font-mono">
+                      {polycountSummary.average.toLocaleString()} tris
+                    </strong>{" "}
+                    ({polycountSummary.countedProducts} สินค้า)
+                  </span>
+                  {hiddenCount > 0 && (
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-surface-2 border border-border text-[11px]">
+                      <EyeOff className="w-3 h-3" />
+                      ซ่อนอยู่ {hiddenCount} รายการ
+                    </span>
+                  )}
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setStatsEditorOpen(true)}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-accent hover:bg-accent-hover text-white text-xs font-semibold shadow-glow transition-colors"
+                  >
+                    <Calculator className="w-3.5 h-3.5" />
+                    <span>แก้ไขสถิติ / คำนวณ Polycount</span>
+                  </button>
+                </div>
+              </div>
+            )}
+
+            <div
+              className={cn(
+                "grid gap-8 lg:gap-12",
+                visibleStats.length <= 2
+                  ? "grid-cols-2"
+                  : visibleStats.length === 3
+                    ? "grid-cols-2 md:grid-cols-3"
+                    : "grid-cols-2 md:grid-cols-4"
+              )}
+            >
+              {visibleStats.map((stat) => (
+                <StatCounter
+                  key={stat.id}
+                  value={stat.value}
+                  label={translateStatLabel(stat.id, stat.label)}
+                  prefix={stat.prefix}
+                  suffix={stat.suffix}
+                />
+              ))}
+            </div>
           </div>
         </ScrollReveal>
       </div>
+
+      {statsEditorOpen && (
+        <HomeStatsQuickEditorModal
+          initialStats={liveStats}
+          totalModelCount={totalModelCount}
+          polycountSummary={polycountSummary}
+          trustedServerCount={trustedServerCount}
+          onClose={() => setStatsEditorOpen(false)}
+          onSaved={(nextStats) => setLiveStats(nextStats)}
+        />
+      )}
     </section>
   );
 }

@@ -65,10 +65,13 @@ export function Navbar() {
   } = useAuth();
   const { t } = useLanguage();
 
-  const navLinks = [
+  const navLinks: { label: string; href: string; badge?: string; muted?: boolean }[] = [
     { label: t.nav.home, href: "/" },
     { label: t.nav.products, href: "/products" },
+    { label: t.nav.faq, href: "/faq" },
     { label: t.nav.legal, href: "/legal" },
+    { label: t.nav.topup, href: "/topup", badge: t.nav.topupSoon, muted: true },
+    { label: t.nav.support, href: "/support" },
   ];
 
   useEffect(() => {
@@ -105,15 +108,17 @@ export function Navbar() {
   }
 
   return (
+    <>
     <header
       className={cn(
         "fixed top-0 left-0 right-0 z-50 transition-all duration-300",
         isScrolled
-          ? "bg-surface/80 backdrop-blur-lg border-b border-border shadow-lg"
-          : "bg-transparent border-b border-transparent"
+          ? "bg-surface/85 backdrop-blur-lg border-b border-border shadow-lg"
+          : "bg-surface/35 backdrop-blur-md border-b border-border/40"
       )}
     >
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between gap-2">
+      {/* Row 1: Brand Logo (Left) + Language & Discord Account (Right) */}
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 lg:h-[68px] flex items-center justify-between gap-4">
         {/* Brand Logo (Top-Left) */}
         <Link
           href="/"
@@ -140,42 +145,6 @@ export function Navbar() {
             </span>
           </div>
         </Link>
-
-        {/* Center Nav Links (Desktop) */}
-        <nav className="hidden lg:flex items-center gap-1">
-          {navLinks.map((link) => {
-            const isActive = isNavLinkActive(pathname, link.href);
-            return (
-              <Link
-                key={link.href}
-                href={link.href}
-                className={cn(
-                  "px-3.5 py-2 rounded-full text-sm font-medium transition-all duration-200 relative whitespace-nowrap",
-                  isActive
-                    ? "text-accent bg-surface-2/80"
-                    : "text-text-muted hover:text-text hover:bg-surface-2/40"
-                )}
-              >
-                {link.label}
-                {isActive && (
-                  <motion.div
-                    layoutId={prefersReducedMotion ? undefined : "navbar-indicator"}
-                    className="absolute inset-0 rounded-full border border-accent/30 pointer-events-none"
-                    transition={{ type: "spring", stiffness: 350, damping: 30 }}
-                  />
-                )}
-              </Link>
-            );
-          })}
-          <button
-            type="button"
-            onClick={openDiscordModal}
-            className="px-3.5 py-2 rounded-full text-sm font-medium text-text-muted hover:text-text hover:bg-surface-2/40 flex items-center gap-1.5 transition-all duration-200 focus:outline-none whitespace-nowrap"
-          >
-            <span>{t.nav.discord}</span>
-            <ExternalLink className="w-3.5 h-3.5 opacity-60" />
-          </button>
-        </nav>
 
         {/* Top-Right: Language Switcher + Discord Auth Action (Desktop) */}
         <div className="hidden lg:flex items-center gap-2.5 shrink-0">
@@ -346,6 +315,60 @@ export function Navbar() {
         </div>
       </div>
 
+      {/* Row 2: Dedicated Navigation Bar (Desktop, separated cleanly below brand bar) */}
+      <div
+        className={cn(
+          "hidden lg:block border-t transition-colors duration-300",
+          isScrolled ? "border-border/80 bg-surface-2/50" : "border-border/40 bg-surface/45"
+        )}
+      >
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-12 flex items-center justify-between gap-4">
+          <nav className="flex items-center gap-1.5" aria-label="Main Navigation">
+            {navLinks.map((link) => {
+              const isActive = isNavLinkActive(pathname, link.href);
+              return (
+                <Link
+                  key={link.href}
+                  href={link.href}
+                  title={link.badge ? `${link.label} (${link.badge})` : link.label}
+                  className={cn(
+                    "px-3.5 py-1.5 rounded-full text-sm font-medium transition-all duration-200 relative whitespace-nowrap inline-flex items-center gap-1.5",
+                    isActive
+                      ? "text-accent bg-accent/10"
+                      : link.muted
+                        ? "text-text-muted/80 hover:text-text hover:bg-surface-2/60"
+                        : "text-text-muted hover:text-text hover:bg-surface-2/60"
+                  )}
+                >
+                  <span>{link.label}</span>
+                  {link.badge && (
+                    <span className="px-1.5 py-0.5 rounded-md bg-amber-500/15 border border-amber-400/35 text-[10px] font-bold text-amber-300 leading-none">
+                      {link.badge}
+                    </span>
+                  )}
+                  {isActive && (
+                    <motion.div
+                      layoutId={prefersReducedMotion ? undefined : "navbar-indicator"}
+                      className="absolute inset-0 rounded-full border border-accent/35 pointer-events-none"
+                      transition={{ type: "spring", stiffness: 350, damping: 30 }}
+                    />
+                  )}
+                </Link>
+              );
+            })}
+          </nav>
+
+          <button
+            type="button"
+            onClick={openDiscordModal}
+            className="px-3.5 py-1.5 rounded-full text-xs font-semibold text-accent bg-accent/10 hover:bg-accent/20 border border-accent/25 inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
+          >
+            <span>{t.nav.discord}</span>
+            <ExternalLink className="w-3.5 h-3.5 opacity-80" />
+          </button>
+        </div>
+      </div>
+
       {/* Dismissible Auth Notice Banner */}
       <AnimatePresence>
         {authNotice && (
@@ -394,13 +417,18 @@ export function Navbar() {
                   href={link.href}
                   onClick={() => setMobileMenuOpen(false)}
                   className={cn(
-                    "px-4 py-3 rounded-xl text-base font-medium transition-colors",
+                    "px-4 py-3 rounded-xl text-base font-medium transition-colors flex items-center justify-between gap-2",
                     isNavLinkActive(pathname, link.href)
                       ? "bg-accent/10 text-accent border border-accent/20"
                       : "text-text-muted hover:text-text hover:bg-surface-2"
                   )}
                 >
-                  {link.label}
+                  <span>{link.label}</span>
+                  {link.badge && (
+                    <span className="px-2 py-0.5 rounded-full bg-amber-500/15 border border-amber-400/35 text-[11px] font-semibold text-amber-300">
+                      {link.badge}
+                    </span>
+                  )}
                 </Link>
               ))}
               <button
@@ -502,5 +530,8 @@ export function Navbar() {
         )}
       </AnimatePresence>
     </header>
+    {/* Desktop spacer so page headers never tuck under the 2-row fixed navbar */}
+    <div className="hidden lg:block h-10 pointer-events-none" aria-hidden="true" />
+    </>
   );
 }

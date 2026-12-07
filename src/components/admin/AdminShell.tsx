@@ -18,6 +18,8 @@ import {
   ShieldCheck,
   AlertTriangle,
   MessageCircle,
+  Trophy,
+  Percent,
 } from "lucide-react";
 import { siteConfig } from "@/config/site";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
@@ -38,6 +40,8 @@ const ADMIN_NAV = [
   { label: "หมวดหมู่", href: "/admin/categories", icon: FolderTree },
   { label: "คอลเลกชัน (Bundles)", href: "/admin/bundles", icon: Package },
   { label: "แชทลูกค้า (ทดลอง)", href: "/admin/chat", icon: MessageCircle },
+  { label: "ส่วนลด & โปรโมชั่น", href: "/admin/promotions", icon: Percent },
+  { label: "อันดับ & เซิร์ฟเวอร์", href: "/admin/rankings", icon: Trophy },
   { label: "เนื้อหาหน้าแรก", href: "/admin/settings", icon: Sliders },
 ];
 

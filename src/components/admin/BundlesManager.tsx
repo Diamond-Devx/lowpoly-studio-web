@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import Image from "next/image";
 import { Plus, Pencil, Trash2, Upload, Package, Loader2, X, Check } from "lucide-react";
-import { Bundle, Product } from "@/types/product";
+import { Bundle, PriceMode, Product } from "@/types/product";
 import { deleteBundleAction, saveBundleAction } from "@/app/admin/actions";
 import { uploadProcessedImage } from "@/lib/admin/storage";
 import { slugify } from "@/lib/admin/validation";
@@ -28,6 +28,7 @@ export function BundlesManager({ initialBundles, allProducts }: BundlesManagerPr
   const [description, setDescription] = useState("");
   const [coverUrl, setCoverUrl] = useState("");
   const [price, setPrice] = useState("");
+  const [priceMode, setPriceMode] = useState<PriceMode>("buy");
   const [isPublished, setIsPublished] = useState(true);
   const [selectedProductIds, setSelectedProductIds] = useState<string[]>([]);
   const [uploadingCover, setUploadingCover] = useState(false);
@@ -40,6 +41,7 @@ export function BundlesManager({ initialBundles, allProducts }: BundlesManagerPr
     setDescription("");
     setCoverUrl("");
     setPrice("");
+    setPriceMode("buy");
     setIsPublished(true);
     setSelectedProductIds([]);
     setModalOpen(true);
@@ -52,6 +54,14 @@ export function BundlesManager({ initialBundles, allProducts }: BundlesManagerPr
     setDescription(bundle.description);
     setCoverUrl(bundle.cover_url || "");
     setPrice(bundle.price !== undefined ? String(bundle.price) : "");
+    setPriceMode(
+      bundle.price_mode ||
+        (bundle.price === undefined || bundle.price === null
+          ? "contact"
+          : bundle.price === 0
+            ? "free"
+            : "buy")
+    );
     setIsPublished(bundle.is_published);
     setSelectedProductIds((bundle.products || []).map((p) => p.id));
     setModalOpen(true);
@@ -90,7 +100,15 @@ export function BundlesManager({ initialBundles, allProducts }: BundlesManagerPr
         slug: slug.trim() || slugify(name),
         description: description.trim(),
         cover_url: coverUrl.trim() || null,
-        price: price.trim() === "" ? null : Number(price),
+        price:
+          priceMode === "contact"
+            ? null
+            : priceMode === "free"
+              ? 0
+              : price.trim() === ""
+                ? null
+                : Number(price),
+        price_mode: priceMode,
         is_published: isPublished,
         product_ids: selectedProductIds,
       });
@@ -179,7 +197,7 @@ export function BundlesManager({ initialBundles, allProducts }: BundlesManagerPr
                       <div className="text-xs font-mono text-text-muted">/{bundle.slug}</div>
                     </div>
                     <span className="text-lg font-extrabold text-accent">
-                      {bundle.price !== undefined ? formatPrice(bundle.price) : "-"}
+                      {formatPrice(bundle.price, bundle.price_mode)}
                     </span>
                   </div>
                   <p className="text-xs text-text-muted mt-2 line-clamp-2">{bundle.description}</p>
@@ -267,28 +285,74 @@ export function BundlesManager({ initialBundles, allProducts }: BundlesManagerPr
                 />
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-xs text-text-muted mb-1">ราคาชุด (บาท, เว้นว่างได้)</label>
-                  <input
-                    type="number"
-                    min="0"
-                    value={price}
-                    onChange={(e) => setPrice(e.target.value)}
-                    placeholder="690"
-                    className="w-full h-10 rounded-xl bg-surface-2 border border-border px-3 text-sm text-text focus:outline-none focus:border-accent"
-                  />
+              <div className="p-3.5 rounded-2xl bg-surface-2/50 border border-border flex flex-col gap-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <label className="text-xs font-bold text-text">รูปแบบราคาชุดสินค้า</label>
+                  <div className="inline-flex items-center p-0.5 rounded-xl bg-surface border border-border">
+                    <button
+                      type="button"
+                      onClick={() => setPriceMode("buy")}
+                      className={cn(
+                        "px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors",
+                        priceMode === "buy" ? "bg-accent text-white" : "text-text-muted hover:text-text"
+                      )}
+                    >
+                      ระบุราคา / Buy
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setPriceMode("contact")}
+                      className={cn(
+                        "px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors",
+                        priceMode === "contact" ? "bg-amber-500 text-white" : "text-text-muted hover:text-text"
+                      )}
+                    >
+                      ติดต่อสอบถามราคา
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPriceMode("free");
+                        setPrice("0");
+                      }}
+                      className={cn(
+                        "px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors",
+                        priceMode === "free" ? "bg-emerald-500 text-white" : "text-text-muted hover:text-text"
+                      )}
+                    >
+                      ฟรี
+                    </button>
+                  </div>
                 </div>
-                <div className="flex items-end">
-                  <label className="flex items-center gap-2.5 h-10 px-3 rounded-xl bg-surface-2 border border-border cursor-pointer w-full">
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-xs text-text-muted mb-1">
+                      {priceMode === "contact"
+                        ? "โหมดติดต่อสอบถามราคา"
+                        : "ราคาชุด (บาท — เว้นว่างเพื่อโชว์ Buy)"}
+                    </label>
                     <input
-                      type="checkbox"
-                      checked={isPublished}
-                      onChange={(e) => setIsPublished(e.target.checked)}
-                      className="accent-accent w-4 h-4"
+                      type="number"
+                      min="0"
+                      disabled={priceMode !== "buy"}
+                      value={priceMode === "contact" ? "" : priceMode === "free" ? "0" : price}
+                      onChange={(e) => setPrice(e.target.value)}
+                      placeholder={priceMode === "contact" ? "ติดต่อสอบถามราคา" : "690"}
+                      className="w-full h-10 rounded-xl bg-surface border border-border px-3 text-sm text-text focus:outline-none focus:border-accent disabled:opacity-50"
                     />
-                    <span className="text-xs font-medium text-text">เผยแพร่บนหน้า /collections</span>
-                  </label>
+                  </div>
+                  <div className="flex items-end">
+                    <label className="flex items-center gap-2.5 h-10 px-3 rounded-xl bg-surface border border-border cursor-pointer w-full">
+                      <input
+                        type="checkbox"
+                        checked={isPublished}
+                        onChange={(e) => setIsPublished(e.target.checked)}
+                        className="accent-accent w-4 h-4"
+                      />
+                      <span className="text-xs font-medium text-text">เผยแพร่บนหน้า /collections</span>
+                    </label>
+                  </div>
                 </div>
               </div>
 

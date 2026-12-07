@@ -1,10 +1,10 @@
 # Auto-Testcase Report — Lowpoly Studio (User & Admin Suites)
 
-- **วันที่ทดสอบ:** 2026-12-04T03:55:38.851Z
+- **วันที่ทดสอบ:** 2026-12-04T12:22:52.421Z
 - **สภาพแวดล้อมที่ทดสอบ:** `https://lowpoly-studio.lowpoly-studio.workers.dev` (Live Cloudflare Workers)
-- **ระยะเวลารวม:** 12.18 วินาที
-- **สรุปผลลัพธ์รวม:** **28 / 28 PASS** (0 FAIL)
-  - ฝั่งผู้ใช้งานทั่วไป (User & Security Boundary): **21 / 21 PASS**
+- **ระยะเวลารวม:** 7.33 วินาที
+- **สรุปผลลัพธ์รวม:** **29 / 29 PASS** (0 FAIL)
+  - ฝั่งผู้ใช้งานทั่วไป (User & Security Boundary): **22 / 22 PASS**
   - ฝั่งผู้ดูแลระบบ (Admin Back-Office & Allowlist): **7 / 7 PASS**
 
 > **หมายเหตุด้านความปลอดภัย:** รายงานฉบับนี้ปกปิดข้อมูลลับทั้งหมด (API Keys, Session Secrets, รายชื่อบัญชีและ Discord User ID ของผู้ดูแลระบบ) โดยระบบตรวจสอบสิทธิ์แอดมินผ่าน Environment Secrets ฝั่งเซิร์ฟเวอร์เท่านั้น
@@ -15,27 +15,28 @@
 
 | ID | หมวดหมู่ | รายการทดสอบ | ผลลัพธ์ | เวลา | รายละเอียด |
 |---|---|---|---|---:|---|
-| `TC-U01` | Storefront Pages | หน้าแรก (Home + Hero 3D) ตอบกลับ HTTP 200 | ✅ PASS | 821 ms | HTTP 200 |
-| `TC-U02` | Storefront Pages | หน้าสินค้าทั้งหมด (รวมคอลเลกชันแบบการ์ดใหญ่) ตอบกลับ HTTP 200 | ✅ PASS | 304 ms | HTTP 200 |
-| `TC-U04` | Storefront Pages | หน้าเงื่อนไข & นโยบาย (/legal) ตอบกลับ HTTP 200 | ✅ PASS | 136 ms | HTTP 200 |
-| `TC-U05` | Storefront Pages | ไฟล์ robots.txt ตอบกลับ HTTP 200 | ✅ PASS | 51 ms | HTTP 200 |
-| `TC-U06` | Storefront Pages | ไฟล์ sitemap.xml ตอบกลับ HTTP 200 | ✅ PASS | 138 ms | HTTP 200 |
-| `TC-U03` | Unified Catalog Redirect | ลิงก์เก่า /collections ต้อง Redirect มายัง /products อัตโนมัติ (ยุบรวมเป็นหน้าสินค้าทั้งหมด) | ✅ PASS | 121 ms | HTTP 307 -> /products |
-| `TC-U07` | Catalog & Categories | หน้า /products แสดงหมวดหมู่ Fashion & Aura พร้อมการ์ดคอลเลกชันครบทั้ง 4 ชุดและซ่อนรายการย่อย | ✅ PASS | 183 ms | Fashion=true, Aura=true, bundles=true, countsOK=true, inlineHidden=true |
-| `TC-U08` | Collection Detail Page | หน้า /collections/angel-wings-collection แสดงรายละเอียดชุดและลิงก์กดเข้ารายตัวครบทุกสี | ✅ PASS | 167 ms | HTTP 200, linksToIndividualItems=true |
-| `TC-U08B` | Experimental Live Chat | ปุ่มแชทลูกค้าหน้าเว็บ (Beta) แสดงผลและ /api/chat รองรับการส่ง-อ่านข้อความ | ✅ PASS | 308 ms | widgetRendered=true, validationGuard=400 |
-| `TC-U09` | Product Detail, 3D & Video | หน้า Angel Wings — Red โหลดผ่าน (200), มี 3D & FiveM Ped, ซ่อนรูปรวม (G01) และแนบวิดีโอ YouTube (-PIQ5P5DFoM) | ✅ PASS | 426 ms | HTTP 200, 3D+Ped=true, noG01=true, yt=-PIQ5P5DFoM |
-| `TC-U10` | Product Detail, 3D & Video | หน้า Holy Aura Halo — Rainbow โหลดผ่าน (200), มี 3D & FiveM Ped, ซ่อนรูปรวม (G01) และแนบวิดีโอ YouTube (QMZg8JerSEs) | ✅ PASS | 388 ms | HTTP 200, 3D+Ped=true, noG01=true, yt=QMZg8JerSEs |
-| `TC-U11` | Product Detail, 3D & Video | หน้า Xmas Aura — Snowman โหลดผ่าน (200), มี 3D & FiveM Ped, ซ่อนรูปรวม (G01) และแนบวิดีโอ YouTube (gSUK0Pwl7-c) | ✅ PASS | 359 ms | HTTP 200, 3D+Ped=true, noG01=true, yt=gSUK0Pwl7-c |
-| `TC-U12` | Product Detail, 3D & Video | หน้า Zodiac Aura — Aries (ราศีเมษ) โหลดผ่าน (200), มี 3D & FiveM Ped, ซ่อนรูปรวม (G01) และแนบวิดีโอ YouTube (Cqvexh_kHaM) | ✅ PASS | 507 ms | HTTP 200, 3D+Ped=true, noG01=true, yt=Cqvexh_kHaM |
-| `TC-U13` | YouTube Channel & CSP | Footer แสดงช่อง YouTube (@lowpolystudio_fivem) และ Header CSP อนุญาต YouTube iframe | ✅ PASS | 264 ms | channelLink=true, cspAllowsYouTube=true |
-| `TC-U14` | 3D Assets | โมเดลตัวละคร FiveM จริง (/models/fivem-ped.glb) สมบูรณ์และเป็น glTF 2.0 | ✅ PASS | 1717 ms | magic=glTF, v2, size=322.5 KB |
-| `TC-U15` | Backend Health | GET /api/health ยืนยันการเชื่อมต่อ Supabase และ Discord OAuth พร้อมใช้งาน | ✅ PASS | 430 ms | supabaseConnected=true, discordOAuthConfigured=true |
-| `TC-S01` | Access Control | ผู้ใช้ทั่วไปที่ยังไม่ล็อกอินเข้า /admin, /admin/products, /admin/settings ต้องถูก Redirect ไป /admin/login | ✅ PASS | 138 ms | /admin=307, /products=307, /settings=307 |
-| `TC-S02` | Access Control | ผู้ใช้ทั่วไปเรียก /api/admin/categories, /api/admin/upload-url และ /api/admin/chat ต้องถูกปฏิเสธ (401) | ✅ PASS | 375 ms | categories=401, upload-url=401, chat=401 |
-| `TC-S03` | Cookie Tampering | คุกกี้ที่ปลอมลายเซ็น (Tampered Cookie) ต้องถูกปฏิเสธทุกจุด | ✅ PASS | 170 ms | isAdmin=false, /admin=307, api=401 |
-| `TC-S04` | Allowlist Enforcement | บัญชี Discord ทั่วไป (ไม่อยู่ใน Allowlist) ต้องเข้าหลังบ้านและ Admin API ไม่ได้ | ✅ PASS | 686 ms | isAdmin=false, /admin=307, api=401 |
-| `TC-S05` | Session Expiry | เซสชันแอดมินที่หมดอายุ (Expired Token) ต้องถูกปฏิเสธอัตโนมัติ | ✅ PASS | 77 ms | /admin=307 |
+| `TC-U01` | Storefront Pages | หน้าแรก (Home + Hero 3D) ตอบกลับ HTTP 200 | ✅ PASS | 1442 ms | HTTP 200 |
+| `TC-U02` | Storefront Pages | หน้าสินค้าทั้งหมด (รวมคอลเลกชันแบบการ์ดใหญ่) ตอบกลับ HTTP 200 | ✅ PASS | 296 ms | HTTP 200 |
+| `TC-U04` | Storefront Pages | หน้าเงื่อนไข & นโยบาย (/legal) ตอบกลับ HTTP 200 | ✅ PASS | 185 ms | HTTP 200 |
+| `TC-U05` | Storefront Pages | ไฟล์ robots.txt ตอบกลับ HTTP 200 | ✅ PASS | 17 ms | HTTP 200 |
+| `TC-U06` | Storefront Pages | ไฟล์ sitemap.xml ตอบกลับ HTTP 200 | ✅ PASS | 117 ms | HTTP 200 |
+| `TC-U01B` | Homepage Showcase Models | หน้าแรก (/) แสดงโมเดล 3D จริงใน Hero, ผลงานล่าสุด และคอลเลกชันแนะนำครบทั้ง 4 ชุด | ✅ PASS | 196 ms | realGlb=true, allCollections=true, showcaseCards=true |
+| `TC-U03` | Unified Catalog Redirect | ลิงก์เก่า /collections ต้อง Redirect มายัง /products อัตโนมัติ (ยุบรวมเป็นหน้าสินค้าทั้งหมด) | ✅ PASS | 99 ms | HTTP 307 -> /products |
+| `TC-U07` | Catalog & Categories | หน้า /products แสดงหมวดหมู่ Fashion & Aura พร้อมการ์ดคอลเลกชันครบทั้ง 4 ชุดและซ่อนรายการย่อย | ✅ PASS | 211 ms | Fashion=true, Aura=true, bundles=true, countsOK=true, inlineHidden=true |
+| `TC-U08` | Collection Detail Page | หน้า /collections/angel-wings-collection แสดงรายละเอียดชุดและลิงก์กดเข้ารายตัวครบทุกสี | ✅ PASS | 211 ms | HTTP 200, linksToIndividualItems=true |
+| `TC-U08B` | Experimental Live Chat | ปุ่มแชทลูกค้าหน้าเว็บ (Beta) แสดงผลและ /api/chat รองรับการส่ง-อ่านข้อความ | ✅ PASS | 162 ms | widgetRendered=true, validationGuard=400 |
+| `TC-U09` | Product Detail, 3D & Video | หน้า Angel Wings — Red โหลดผ่าน (200), มี 3D & FiveM Ped, ซ่อนรูปรวม (G01) และแนบวิดีโอ YouTube (-PIQ5P5DFoM) | ✅ PASS | 227 ms | HTTP 200, 3D+Ped=true, noG01=true, yt=-PIQ5P5DFoM |
+| `TC-U10` | Product Detail, 3D & Video | หน้า Holy Aura Halo — Rainbow โหลดผ่าน (200), มี 3D & FiveM Ped, ซ่อนรูปรวม (G01) และแนบวิดีโอ YouTube (QMZg8JerSEs) | ✅ PASS | 217 ms | HTTP 200, 3D+Ped=true, noG01=true, yt=QMZg8JerSEs |
+| `TC-U11` | Product Detail, 3D & Video | หน้า Xmas Aura — Snowman โหลดผ่าน (200), มี 3D & FiveM Ped, ซ่อนรูปรวม (G01) และแนบวิดีโอ YouTube (gSUK0Pwl7-c) | ✅ PASS | 305 ms | HTTP 200, 3D+Ped=true, noG01=true, yt=gSUK0Pwl7-c |
+| `TC-U12` | Product Detail, 3D & Video | หน้า Zodiac Aura — Aries (ราศีเมษ) โหลดผ่าน (200), มี 3D & FiveM Ped, ซ่อนรูปรวม (G01) และแนบวิดีโอ YouTube (Cqvexh_kHaM) | ✅ PASS | 205 ms | HTTP 200, 3D+Ped=true, noG01=true, yt=Cqvexh_kHaM |
+| `TC-U13` | YouTube Channel & CSP | Footer แสดงช่อง YouTube (@lowpolystudio_fivem) และ Header CSP อนุญาต YouTube iframe | ✅ PASS | 174 ms | channelLink=true, cspAllowsYouTube=true |
+| `TC-U14` | 3D Assets | โมเดลตัวละคร FiveM จริง (/models/fivem-ped.glb) สมบูรณ์และเป็น glTF 2.0 | ✅ PASS | 75 ms | magic=glTF, v2, size=322.5 KB |
+| `TC-U15` | Backend Health | GET /api/health ยืนยันการเชื่อมต่อ Supabase และ Discord OAuth พร้อมใช้งาน | ✅ PASS | 64 ms | supabaseConnected=true, discordOAuthConfigured=true |
+| `TC-S01` | Access Control | ผู้ใช้ทั่วไปที่ยังไม่ล็อกอินเข้า /admin, /admin/products, /admin/settings ต้องถูก Redirect ไป /admin/login | ✅ PASS | 249 ms | /admin=307, /products=307, /settings=307 |
+| `TC-S02` | Access Control | ผู้ใช้ทั่วไปเรียก /api/admin/categories, /api/admin/upload-url และ /api/admin/chat ต้องถูกปฏิเสธ (401) | ✅ PASS | 293 ms | categories=401, upload-url=401, chat=401 |
+| `TC-S03` | Cookie Tampering | คุกกี้ที่ปลอมลายเซ็น (Tampered Cookie) ต้องถูกปฏิเสธทุกจุด | ✅ PASS | 225 ms | isAdmin=false, /admin=307, api=401 |
+| `TC-S04` | Allowlist Enforcement | บัญชี Discord ทั่วไป (ไม่อยู่ใน Allowlist) ต้องเข้าหลังบ้านและ Admin API ไม่ได้ | ✅ PASS | 23 ms | isAdmin=false, /admin=307, api=401 |
+| `TC-S05` | Session Expiry | เซสชันแอดมินที่หมดอายุ (Expired Token) ต้องถูกปฏิเสธอัตโนมัติ | ✅ PASS | 16 ms | /admin=307 |
 
 ---
 
@@ -43,13 +44,13 @@
 
 | ID | หมวดหมู่ | รายการทดสอบ | ผลลัพธ์ | เวลา | รายละเอียด |
 |---|---|---|---|---:|---|
-| `TC-A01` | Admin Login UI | หน้า /admin/login แสดงปุ่มเข้าสู่ระบบหลังบ้านด้วย Discord ครบถ้วน | ✅ PASS | 177 ms | HTTP 200, discordLoginUI=true |
-| `TC-A02.1` | Authorized Admin (ID) | บัญชีแอดมินที่กำหนดผ่าน ID (รายการที่ #1 — ปกปิดค่า) เข้าถึง /admin และ /api/admin/categories ได้ | ✅ PASS | 854 ms | isAdmin=true, /admin=200, categories=2 |
-| `TC-A02.2` | Authorized Admin (ID) | บัญชีแอดมินที่กำหนดผ่าน ID (รายการที่ #2 — ปกปิดค่า) เข้าถึง /admin และ /api/admin/categories ได้ | ✅ PASS | 178 ms | isAdmin=true, /admin=200, categories=2 |
-| `TC-A03.1` | Authorized Admin (Username) | บัญชีแอดมินที่กำหนดผ่านชื่อผู้ใช้ (รายการที่ #1 — ปกปิดค่า) เข้าถึงหน้าจัดการสินค้าและมีสิทธิ์เขียนข้อมูล | ✅ PASS | 1086 ms | isAdmin=true, /admin=200, /admin/products=200, writeAccess=true |
-| `TC-A04` | Admin Back-Office Pages | แอดมินเข้าถึงหน้า /admin/products, /admin/bundles, /admin/categories, /admin/chat, /admin/settings ได้ครบ | ✅ PASS | 1343 ms | products=200, bundles=200, categories=200, chat=200, settings=200 |
-| `TC-A06` | Live Chat E2E | ลูกค้าส่งข้อความผ่าน /api/chat -> แอดมินตอบกลับผ่าน /api/admin/chat -> ลูกค้าเห็นคำตอบ -> ลบแชททดสอบสะอาด | ✅ PASS | 670 ms | send=200, reply=200, customerSawReply=true |
-| `TC-A05` | Admin Upload Guard | แอดมินเรียก /api/admin/upload-url ด้วยนามสกุลไฟล์ต้องห้ามต้องถูกบล็อกด้วย 400 (Validation Guard) | ✅ PASS | 52 ms | HTTP 400 (rejects unsafe extension) |
+| `TC-A01` | Admin Login UI | หน้า /admin/login แสดงปุ่มเข้าสู่ระบบหลังบ้านด้วย Discord ครบถ้วน | ✅ PASS | 96 ms | HTTP 200, discordLoginUI=true |
+| `TC-A02.1` | Authorized Admin (ID) | บัญชีแอดมินที่กำหนดผ่าน ID (รายการที่ #1 — ปกปิดค่า) เข้าถึง /admin และ /api/admin/categories ได้ | ✅ PASS | 236 ms | isAdmin=true, /admin=200, categories=2 |
+| `TC-A02.2` | Authorized Admin (ID) | บัญชีแอดมินที่กำหนดผ่าน ID (รายการที่ #2 — ปกปิดค่า) เข้าถึง /admin และ /api/admin/categories ได้ | ✅ PASS | 495 ms | isAdmin=true, /admin=200, categories=2 |
+| `TC-A03.1` | Authorized Admin (Username) | บัญชีแอดมินที่กำหนดผ่านชื่อผู้ใช้ (รายการที่ #1 — ปกปิดค่า) เข้าถึงหน้าจัดการสินค้าและมีสิทธิ์เขียนข้อมูล | ✅ PASS | 552 ms | isAdmin=true, /admin=200, /admin/products=200, writeAccess=true |
+| `TC-A04` | Admin Back-Office Pages | แอดมินเข้าถึงหน้า /admin/products, /admin/bundles, /admin/categories, /admin/chat, /admin/settings ได้ครบ | ✅ PASS | 442 ms | products=200, bundles=200, categories=200, chat=200, settings=200 |
+| `TC-A06` | Live Chat E2E | ลูกค้าส่งข้อความผ่าน /api/chat -> แอดมินตอบกลับผ่าน /api/admin/chat -> ลูกค้าเห็นคำตอบ -> ลบแชททดสอบสะอาด | ✅ PASS | 467 ms | send=200, reply=200, customerSawReply=true |
+| `TC-A05` | Admin Upload Guard | แอดมินเรียก /api/admin/upload-url ด้วยนามสกุลไฟล์ต้องห้ามต้องถูกบล็อกด้วย 400 (Validation Guard) | ✅ PASS | 27 ms | HTTP 400 (rejects unsafe extension) |
 
 ---
 

@@ -230,7 +230,7 @@ export function ProductsManager({ initialProducts, categories }: ProductsManager
                     </td>
 
                     <td className="py-3.5 px-4 font-mono font-semibold text-accent whitespace-nowrap">
-                      {formatPrice(product.price)}
+                      {formatPrice(product.price, product.price_mode)}
                     </td>
 
                     <td className="py-3.5 px-4 text-center">

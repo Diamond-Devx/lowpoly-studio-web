@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import {
   RotateCw,
@@ -12,6 +13,7 @@ import {
   Sun,
   Palette,
   Camera,
+  ArrowUpRight,
 } from "lucide-react";
 import { Watermark } from "@/components/ui/Watermark";
 import { cn } from "@/lib/utils";
@@ -60,12 +62,15 @@ interface ModelViewerElement extends HTMLElement {
   fieldOfView?: string;
   availableVariants?: string[];
   variantName?: string | null;
+  loaded?: boolean;
+  modelIsVisible?: boolean;
   resetTurntableRotation?: () => void;
 }
 
 export interface Product3DViewerProps {
   modelUrl?: string;
   productName: string;
+  productHref?: string;
   posterUrl?: string;
   className?: string;
   compact?: boolean;
@@ -94,6 +99,7 @@ const CAMERA_ANGLE_ORBITS: Record<AnglePresetId, string> = {
 export function Product3DViewer({
   modelUrl = "/models/sample-prop.glb",
   productName,
+  productHref,
   posterUrl,
   className,
   compact = false,
@@ -170,7 +176,15 @@ export function Product3DViewer({
     viewer.addEventListener("load", handleLoad);
     viewer.addEventListener("error", handleError);
 
+    // Guard against cached / fast-loading models that finish before listeners attach
+    const rafId = window.requestAnimationFrame(() => {
+      if (viewer.modelIsVisible && viewer.getAttribute("src") === modelUrl) {
+        handleLoad();
+      }
+    });
+
     return () => {
+      window.cancelAnimationFrame(rafId);
       viewer.removeEventListener("progress", handleProgress);
       viewer.removeEventListener("load", handleLoad);
       viewer.removeEventListener("error", handleError);
@@ -437,9 +451,20 @@ export function Product3DViewer({
           compact && "py-1.5"
         )}
       >
-        <div className="flex items-center gap-2 text-xs text-text font-medium truncate max-w-[55%]">
+        <div className="flex items-center gap-2 text-xs text-text font-medium truncate max-w-[58%]">
           <span className="w-2 h-2 rounded-full bg-accent shrink-0" />
-          <span className="truncate">{productName}</span>
+          {productHref ? (
+            <Link
+              href={productHref}
+              className="inline-flex items-center gap-1 truncate hover:text-accent transition-colors"
+              title={productName}
+            >
+              <span className="truncate">{productName}</span>
+              <ArrowUpRight className="w-3.5 h-3.5 shrink-0 text-accent" />
+            </Link>
+          ) : (
+            <span className="truncate">{productName}</span>
+          )}
         </div>
 
         <div className="flex items-center gap-1.5">

@@ -461,10 +461,25 @@ export function ProductDetailClient({
               {product.name}
             </h1>
 
-            <div className="mt-3 flex items-baseline gap-2.5">
-              <span className="text-3xl font-extrabold text-accent">
-                {formatPriceLocalized(product.price)}
+            <div className="mt-3 flex flex-wrap items-baseline gap-2.5">
+              <span
+                className={cn(
+                  "font-extrabold",
+                  product.price_mode === "contact" ||
+                    (product.price_mode !== "free" &&
+                      product.price_mode !== "buy" &&
+                      (product.price === undefined || product.price === null))
+                    ? "text-2xl text-amber-300"
+                    : "text-3xl text-accent"
+                )}
+              >
+                {formatPriceLocalized(product.price, product.price_mode)}
               </span>
+              {product.price_mode !== "contact" && product.price_mode !== "free" && (product.price ?? 0) > 0 && (
+                <span className="px-2.5 py-0.5 rounded-full bg-accent/15 border border-accent/35 text-accent text-xs font-bold uppercase tracking-wider">
+                  {t.product.buyLabel}
+                </span>
+              )}
               <span className="text-xs text-text-muted">
                 {t.productDetail.startingLicenseNote}
               </span>
@@ -536,7 +551,14 @@ export function ProductDetailClient({
               }
             >
               <DiscordIcon className="w-5 h-5" />
-              <span>{t.productDetail.orderDiscord}</span>
+              <span>
+                {product.price_mode === "contact" ||
+                (product.price_mode !== "free" &&
+                  product.price_mode !== "buy" &&
+                  (product.price === undefined || product.price === null))
+                  ? t.product.inquirePrice
+                  : `${t.product.buyLabel} · ${t.productDetail.orderDiscord}`}
+              </span>
             </Button>
 
             <button

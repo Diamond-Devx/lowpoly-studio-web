@@ -185,9 +185,9 @@ export function ProductCard({
             </p>
           </div>
 
-          {/* Bottom Price-Bar Strip: type/polycount left, price right */}
-          <div className="mt-5 pt-4 border-t border-border flex items-center justify-between text-sm">
-            <div className="flex items-center gap-2 text-xs text-text-muted font-mono uppercase">
+          {/* Bottom Price-Bar Strip: type/polycount left, price/Buy/Contact right */}
+          <div className="mt-5 pt-4 border-t border-border flex items-center justify-between gap-2 text-sm">
+            <div className="flex items-center gap-2 text-xs text-text-muted font-mono uppercase min-w-0 truncate">
               <span>{product.item_type === "prop" ? t.product.fiveMProp : t.product.fiveMCloth}</span>
               {product.polycount && (
                 <>
@@ -196,9 +196,27 @@ export function ProductCard({
                 </>
               )}
             </div>
-            <span className={cn("font-extrabold text-accent", large ? "text-xl sm:text-2xl" : "text-base")}>
-              {formatPriceLocalized(product.price)}
-            </span>
+            <div className="flex items-center gap-2 shrink-0">
+              {product.price_mode === "contact" ||
+              (product.price_mode !== "free" &&
+                product.price_mode !== "buy" &&
+                (product.price === undefined || product.price === null)) ? (
+                <span className="inline-flex items-center px-2.5 py-1 rounded-full bg-amber-500/15 border border-amber-400/35 text-amber-300 text-xs font-bold whitespace-nowrap">
+                  {t.product.inquirePrice}
+                </span>
+              ) : (
+                <>
+                  <span className={cn("font-extrabold text-accent", large ? "text-xl sm:text-2xl" : "text-base")}>
+                    {formatPriceLocalized(product.price, product.price_mode)}
+                  </span>
+                  {product.price_mode !== "free" && (product.price ?? 0) > 0 && (
+                    <span className="px-2 py-0.5 rounded-full bg-accent/15 border border-accent/35 text-accent text-[10px] font-bold uppercase tracking-wider">
+                      {t.product.buyLabel}
+                    </span>
+                  )}
+                </>
+              )}
+            </div>
           </div>
         </div>
       </Link>

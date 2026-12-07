@@ -710,10 +710,27 @@ export function ProductQuickViewModal({
                       >
                         {activeProduct.name}
                       </h2>
-                      <div className="mt-2 flex items-baseline gap-2">
-                        <span className="text-2xl font-extrabold text-accent">
-                          {formatPriceLocalized(activeProduct.price)}
+                      <div className="mt-2 flex flex-wrap items-baseline gap-2">
+                        <span
+                          className={cn(
+                            "text-2xl font-extrabold",
+                            activeProduct.price_mode === "contact" ||
+                              (activeProduct.price_mode !== "free" &&
+                                activeProduct.price_mode !== "buy" &&
+                                (activeProduct.price === undefined || activeProduct.price === null))
+                              ? "text-amber-300"
+                              : "text-accent"
+                          )}
+                        >
+                          {formatPriceLocalized(activeProduct.price, activeProduct.price_mode)}
                         </span>
+                        {activeProduct.price_mode !== "contact" &&
+                          activeProduct.price_mode !== "free" &&
+                          (activeProduct.price ?? 0) > 0 && (
+                            <span className="px-2 py-0.5 rounded-full bg-accent/15 border border-accent/35 text-accent text-[10px] font-bold uppercase tracking-wider">
+                              {t.product.buyLabel}
+                            </span>
+                          )}
                         <span className="text-xs text-text-muted">{t.quickView.licenseNote}</span>
                       </div>
                     </motion.div>
@@ -810,7 +827,14 @@ export function ProductQuickViewModal({
                         }
                       >
                         <DiscordIcon className="w-5 h-5" />
-                        <span>{t.quickView.orderDiscord}</span>
+                        <span>
+                          {activeProduct.price_mode === "contact" ||
+                          (activeProduct.price_mode !== "free" &&
+                            activeProduct.price_mode !== "buy" &&
+                            (activeProduct.price === undefined || activeProduct.price === null))
+                            ? t.product.inquirePrice
+                            : `${t.product.buyLabel} · ${t.quickView.orderDiscord}`}
+                        </span>
                       </Button>
 
                       <div className="grid grid-cols-2 gap-2.5">

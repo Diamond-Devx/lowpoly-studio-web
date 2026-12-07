@@ -1,11 +1,40 @@
 import { createAdminSupabaseClient } from "@/lib/supabase/server";
 
+export interface QuotationItem {
+  id: string;
+  name: string;
+  kind: "product" | "bundle" | "custom";
+  slug?: string;
+  thumbnailUrl?: string;
+  unitPrice: number;
+  quantity: number;
+}
+
+export interface ChatQuotation {
+  quoteNumber: string;
+  customerName: string;
+  items: QuotationItem[];
+  subtotal: number;
+  promoId?: string;
+  promoCode?: string;
+  promoTitle?: string;
+  promoDescription?: string;
+  discountType?: "percent" | "fixed";
+  discountValue?: number;
+  discountAmount: number;
+  total: number;
+  validDays?: number;
+  note?: string;
+  createdAt: string;
+}
+
 export interface ChatMessage {
   id: string;
   sender: "customer" | "admin";
   senderName: string;
   text: string;
   createdAt: string;
+  quotation?: ChatQuotation;
 }
 
 export interface ChatThread {
@@ -140,22 +169,30 @@ export async function appendAdminReply(params: {
   sessionId: string;
   adminName: string;
   text: string;
+  quotation?: ChatQuotation;
 }): Promise<ChatThread[] | null> {
   const cleanSession = params.sessionId.trim();
   const cleanText = params.text.trim().slice(0, 1200);
-  if (!isValidChatSessionId(cleanSession) || !cleanText) return null;
+  if (!isValidChatSessionId(cleanSession) || (!cleanText && !params.quotation)) return null;
 
   const now = new Date().toISOString();
   const threads = await getAllChatThreads();
   const idx = threads.findIndex((t) => t.sessionId === cleanSession);
   if (idx < 0) return null;
 
+  const fallbackText =
+    cleanText ||
+    (params.quotation
+      ? `ใบเสนอราคา #${params.quotation.quoteNumber} (${params.quotation.items.length} รายการ) ยอดสุทธิ ฿${params.quotation.total.toLocaleString("th-TH")}`
+      : "");
+
   const newMsg: ChatMessage = {
     id: makeMessageId(),
     sender: "admin",
     senderName: params.adminName.trim().slice(0, 48) || "Lowpoly Studio Team",
-    text: cleanText,
+    text: fallbackText,
     createdAt: now,
+    ...(params.quotation ? { quotation: params.quotation } : {}),
   };
 
   threads[idx] = {

@@ -7,11 +7,17 @@ import { SESSION_COOKIE_NAME } from "@/lib/auth/discord";
 import {
   BundleFormInput,
   CategoryFormInput,
+  HomeStatsOnlyInput,
   ProductFormInput,
+  PromotionsFormInput,
+  RankingsFormInput,
   SiteSettingsFormInput,
   bundleFormSchema,
   categoryFormSchema,
+  homeStatsOnlySchema,
   productFormSchema,
+  promotionsFormSchema,
+  rankingsFormSchema,
   siteSettingsFormSchema,
 } from "@/lib/admin/validation";
 
@@ -38,11 +44,17 @@ function revalidatePublicSite(extraPaths: string[] = []) {
   revalidatePath("/");
   revalidatePath("/products");
   revalidatePath("/collections");
+  revalidatePath("/leaderboard");
+  revalidatePath("/faq");
+  revalidatePath("/support");
   revalidatePath("/admin");
   revalidatePath("/admin/products");
   revalidatePath("/admin/categories");
   revalidatePath("/admin/bundles");
   revalidatePath("/admin/settings");
+  revalidatePath("/admin/rankings");
+  revalidatePath("/admin/promotions");
+  revalidatePath("/admin/chat");
   for (const p of extraPaths) {
     revalidatePath(p);
   }
@@ -224,6 +236,33 @@ export async function saveProductAction(
         {
           key: "product_videos",
           value: nextVideoMap,
+          updated_at: new Date().toISOString(),
+        },
+        { onConflict: "key" }
+      );
+    }
+
+    // Sync price_mode into site_settings["product_price_modes"]
+    if (input.price_mode) {
+      const { data: existingModesRow } = await supabase
+        .from("site_settings")
+        .select("value")
+        .eq("key", "product_price_modes")
+        .maybeSingle();
+
+      const nextModesMap: Record<string, string> =
+        existingModesRow?.value &&
+        typeof existingModesRow.value === "object" &&
+        !Array.isArray(existingModesRow.value)
+          ? { ...(existingModesRow.value as Record<string, string>) }
+          : {};
+
+      nextModesMap[input.slug] = input.price_mode;
+
+      await supabase.from("site_settings").upsert(
+        {
+          key: "product_price_modes",
+          value: nextModesMap,
           updated_at: new Date().toISOString(),
         },
         { onConflict: "key" }
@@ -451,7 +490,34 @@ export async function saveBundleAction(
       );
     }
 
-    revalidatePublicSite();
+    // Sync price_mode into site_settings["bundle_price_modes"]
+    if (input.price_mode) {
+      const { data: existingModesRow } = await supabase
+        .from("site_settings")
+        .select("value")
+        .eq("key", "bundle_price_modes")
+        .maybeSingle();
+
+      const nextModesMap: Record<string, string> =
+        existingModesRow?.value &&
+        typeof existingModesRow.value === "object" &&
+        !Array.isArray(existingModesRow.value)
+          ? { ...(existingModesRow.value as Record<string, string>) }
+          : {};
+
+      nextModesMap[input.slug] = input.price_mode;
+
+      await supabase.from("site_settings").upsert(
+        {
+          key: "bundle_price_modes",
+          value: nextModesMap,
+          updated_at: new Date().toISOString(),
+        },
+        { onConflict: "key" }
+      );
+    }
+
+    revalidatePublicSite([`/collections/${input.slug}`]);
     return {
       ok: true,
       message: input.id ? "อัปเดตคอลเลกชันแล้ว" : "สร้างคอลเลกชันใหม่แล้ว",
@@ -519,6 +585,124 @@ export async function saveSiteSettingsAction(
     return {
       ok: false,
       message: getActionErrorMessage(err, "ไม่สามารถบันทึกการตั้งค่าได้"),
+    };
+  }
+}
+
+export async function saveHomeStatsAction(
+  rawInput: HomeStatsOnlyInput
+): Promise<ActionResult> {
+  try {
+    const { supabase } = await requireWritableAdmin();
+    const parsed = homeStatsOnlySchema.safeParse(rawInput);
+    if (!parsed.success) {
+      return {
+        ok: false,
+        message: parsed.error.issues[0]?.message || "ข้อมูลสถิติไม่ถูกต้อง",
+      };
+    }
+
+    const { error } = await supabase.from("site_settings").upsert(
+      {
+        key: "stats",
+        value: parsed.data,
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: "key" }
+    );
+    if (error) return { ok: false, message: error.message };
+
+    revalidatePublicSite();
+    return {
+      ok: true,
+      message: "บันทึกสถิติหน้าแรกเรียบร้อยแล้ว",
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      message: getActionErrorMessage(err, "ไม่สามารถบันทึกสถิติหน้าแรกได้"),
+    };
+  }
+}
+
+// ============================================================================
+// RANKINGS & TRUSTED SERVERS
+// ============================================================================
+
+export async function saveRankingsAction(
+  rawInput: RankingsFormInput
+): Promise<ActionResult> {
+  try {
+    const { supabase } = await requireWritableAdmin();
+    const parsed = rankingsFormSchema.safeParse(rawInput);
+    if (!parsed.success) {
+      return {
+        ok: false,
+        message: parsed.error.issues[0]?.message || "ข้อมูลอันดับและเซิร์ฟเวอร์ไม่ถูกต้อง",
+      };
+    }
+
+    const now = new Date().toISOString();
+    const sortedLeaderboard = [...parsed.data.leaderboard].sort((a, b) => b.amount - a.amount);
+    const rows = [
+      { key: "leaderboard", value: sortedLeaderboard, updated_at: now },
+      { key: "trusted_servers", value: parsed.data.trustedServers, updated_at: now },
+    ];
+
+    const { error } = await supabase
+      .from("site_settings")
+      .upsert(rows, { onConflict: "key" });
+    if (error) return { ok: false, message: error.message };
+
+    revalidatePublicSite();
+    return {
+      ok: true,
+      message: "บันทึกอันดับลูกค้าและรายชื่อเซิร์ฟเวอร์เรียบร้อยแล้ว",
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      message: getActionErrorMessage(err, "ไม่สามารถบันทึกข้อมูลอันดับได้"),
+    };
+  }
+}
+
+// ============================================================================
+// PROMOTIONS & DISCOUNTS (FOR CHAT QUOTATIONS)
+// ============================================================================
+
+export async function savePromotionsAction(
+  rawInput: PromotionsFormInput
+): Promise<ActionResult> {
+  try {
+    const { supabase } = await requireWritableAdmin();
+    const parsed = promotionsFormSchema.safeParse(rawInput);
+    if (!parsed.success) {
+      return {
+        ok: false,
+        message: parsed.error.issues[0]?.message || "ข้อมูลโปรโมชั่นไม่ถูกต้อง",
+      };
+    }
+
+    const { error } = await supabase.from("site_settings").upsert(
+      {
+        key: "chat_promotions",
+        value: parsed.data,
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: "key" }
+    );
+    if (error) return { ok: false, message: error.message };
+
+    revalidatePublicSite();
+    return {
+      ok: true,
+      message: "บันทึกตัวเลือกส่วนลดและโปรโมชั่นเรียบร้อยแล้ว",
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      message: getActionErrorMessage(err, "ไม่สามารถบันทึกโปรโมชั่นได้"),
     };
   }
 }

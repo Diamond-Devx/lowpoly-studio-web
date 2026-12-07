@@ -1,5 +1,6 @@
 export type PedGender = "male" | "female" | "both";
 export type ItemType = "prop" | "drawable";
+export type PriceMode = "buy" | "contact" | "free";
 
 export interface Category {
   id: string;
@@ -31,6 +32,8 @@ export interface Product {
   polycount?: number;
   texture_count?: number;
   price?: number;
+  /** โหมดการแสดงราคา: buy (ระบุราคา/Buy), contact (ติดต่อสอบถามราคา), free (แจกฟรี) */
+  price_mode?: PriceMode;
   model_url?: string;
   /** ลิงก์วิดีโอพรีวิวสินค้าบน YouTube (ถ้ามีเฉพาะสินค้าที่ตรงชื่อ) */
   video_url?: string;
@@ -53,10 +56,13 @@ export interface Bundle {
   description: string;
   cover_url?: string;
   price?: number;
+  price_mode?: PriceMode;
   is_published: boolean;
   created_at?: string;
   products?: Product[];
 }
+
+export type StatAutoMode = "manual" | "model_count" | "avg_polycount" | "max_polycount" | "trusted_servers";
 
 export interface StatItem {
   id: string;
@@ -64,6 +70,45 @@ export interface StatItem {
   value: number;
   suffix?: string;
   prefix?: string;
+  visible?: boolean;
+  autoMode?: StatAutoMode;
+}
+
+export interface LeaderboardEntry {
+  id: string;
+  name: string;
+  type: "server" | "customer";
+  avatarUrl?: string;
+  amount: number;
+  badge?: string;
+  note?: string;
+}
+
+export interface TrustedServerItem {
+  id: string;
+  name: string;
+  logoUrl?: string;
+  description?: string;
+  discordUrl?: string;
+  totalSpent?: number;
+}
+
+export interface PromoOption {
+  id: string;
+  code?: string;
+  title: string;
+  description: string;
+  discountType: "percent" | "fixed";
+  discountValue: number;
+  minAmount?: number;
+  isActive: boolean;
+}
+
+export interface PolycountSummary {
+  average: number;
+  max: number;
+  min: number;
+  countedProducts: number;
 }
 
 export interface SiteSettings {

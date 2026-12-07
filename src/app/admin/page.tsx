@@ -124,7 +124,7 @@ export default async function AdminDashboardPage() {
                       <div className="text-xs text-text-muted flex items-center gap-2">
                         <span>{p.category?.name || "ไม่ระบุหมวดหมู่"}</span>
                         <span>•</span>
-                        <span className="font-mono text-accent">{formatPrice(p.price)}</span>
+                        <span className="font-mono text-accent">{formatPrice(p.price, p.price_mode)}</span>
                       </div>
                     </div>
                   </div>

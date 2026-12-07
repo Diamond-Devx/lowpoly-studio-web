@@ -8,7 +8,7 @@ import {
   type Locale,
   type TranslationDictionary,
 } from "@/lib/i18n/translations";
-import type { PedGender, ProductImageKind } from "@/types/product";
+import type { PedGender, PriceMode, ProductImageKind } from "@/types/product";
 
 const STORAGE_KEY = "lp_locale";
 const COOKIE_KEY = "lp_locale";
@@ -22,7 +22,7 @@ interface LanguageContextValue {
   setLocale: (next: Locale) => void;
   t: TranslationDictionary;
   formatGender: (gender: PedGender) => string;
-  formatPriceLocalized: (price?: number) => string;
+  formatPriceLocalized: (price?: number, priceMode?: PriceMode) => string;
   translateCategory: (slug?: string, fallbackName?: string) => string;
   translateImageLabel: (kind?: ProductImageKind, fallbackLabel?: string) => string;
   translateProductDescription: (slug: string, fallbackDescription: string) => string;
@@ -81,8 +81,24 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
   );
 
   const formatPriceLocalized = useCallback(
-    (price?: number): string => {
-      if (price === undefined || price === null || price === 0) {
+    (price?: number, priceMode?: PriceMode): string => {
+      if (priceMode === "contact") {
+        return t.product.inquirePrice;
+      }
+      if (priceMode === "free") {
+        return t.product.free;
+      }
+      if (priceMode === "buy") {
+        if (price !== undefined && price !== null && price > 0) {
+          const numLocale = locale === "ru" ? "ru-RU" : locale === "en" ? "en-US" : "th-TH";
+          return `฿${price.toLocaleString(numLocale)}`;
+        }
+        return t.product.buyLabel;
+      }
+      if (price === undefined || price === null) {
+        return t.product.inquirePrice;
+      }
+      if (price === 0) {
         return t.product.free;
       }
       const numLocale = locale === "ru" ? "ru-RU" : locale === "en" ? "en-US" : "th-TH";

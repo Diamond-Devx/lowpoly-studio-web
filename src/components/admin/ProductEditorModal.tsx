@@ -19,7 +19,7 @@ import {
   UserCheck,
   Youtube,
 } from "lucide-react";
-import { Category, ItemType, PedGender, Product, ProductImageKind } from "@/types/product";
+import { Category, ItemType, PedGender, PriceMode, Product, ProductImageKind } from "@/types/product";
 import { saveProductAction } from "@/app/admin/actions";
 import {
   deleteStorageObjectByUrl,
@@ -82,6 +82,12 @@ export function ProductEditorModal({
     product?.texture_count !== undefined ? String(product.texture_count) : ""
   );
   const [price, setPrice] = useState(product?.price !== undefined ? String(product.price) : "");
+  const [priceMode, setPriceMode] = useState<PriceMode>(() => {
+    if (product?.price_mode) return product.price_mode;
+    if (product?.price === undefined || product?.price === null) return "contact";
+    if (product.price === 0) return "free";
+    return "buy";
+  });
   const [badge, setBadge] = useState(product?.badge || "");
   const [tagsText, setTagsText] = useState((product?.tags || []).join(", "));
   const [isFeatured, setIsFeatured] = useState(product?.is_featured ?? false);
@@ -212,7 +218,15 @@ export function ProductEditorModal({
         item_type: itemType,
         polycount: polycount.trim() === "" ? null : Number(polycount),
         texture_count: textureCount.trim() === "" ? null : Number(textureCount),
-        price: price.trim() === "" ? null : Number(price),
+        price:
+          priceMode === "contact"
+            ? null
+            : priceMode === "free"
+              ? 0
+              : price.trim() === ""
+                ? null
+                : Number(price),
+        price_mode: priceMode,
         badge: badge.trim() || null,
         model_url: modelUrl.trim() || null,
         video_url: videoUrl.trim() || null,
@@ -338,49 +352,104 @@ export function ProductEditorModal({
             </div>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-            <div>
-              <label className="block text-xs text-text-muted mb-1">ราคา (บาท)</label>
-              <input
-                type="number"
-                min="0"
-                value={price}
-                onChange={(e) => setPrice(e.target.value)}
-                placeholder="420"
-                className="w-full h-10 rounded-xl bg-surface-2 border border-border px-3 text-sm text-text focus:outline-none focus:border-accent"
-              />
+          {/* Pricing Mode + Price */}
+          <div className="p-4 rounded-2xl bg-surface-2/50 border border-border flex flex-col gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <label className="text-xs font-bold text-text">รูปแบบการแสดงราคา (Price / Buy / ติดต่อสอบถามราคา)</label>
+              <div className="inline-flex items-center p-0.5 rounded-xl bg-surface border border-border">
+                <button
+                  type="button"
+                  onClick={() => setPriceMode("buy")}
+                  className={cn(
+                    "px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors",
+                    priceMode === "buy"
+                      ? "bg-accent text-white shadow-glow"
+                      : "text-text-muted hover:text-text"
+                  )}
+                >
+                  ระบุราคา / Buy
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPriceMode("contact")}
+                  className={cn(
+                    "px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors",
+                    priceMode === "contact"
+                      ? "bg-amber-500 text-white shadow-glow"
+                      : "text-text-muted hover:text-text"
+                  )}
+                >
+                  ติดต่อสอบถามราคา
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPriceMode("free");
+                    setPrice("0");
+                  }}
+                  className={cn(
+                    "px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors",
+                    priceMode === "free"
+                      ? "bg-emerald-500 text-white"
+                      : "text-text-muted hover:text-text"
+                  )}
+                >
+                  แจกฟรี (Free)
+                </button>
+              </div>
             </div>
-            <div>
-              <label className="block text-xs text-text-muted mb-1">Polycount (tris)</label>
-              <input
-                type="number"
-                min="0"
-                value={polycount}
-                onChange={(e) => setPolycount(e.target.value)}
-                placeholder="1284"
-                className="w-full h-10 rounded-xl bg-surface-2 border border-border px-3 text-sm text-text focus:outline-none focus:border-accent"
-              />
-            </div>
-            <div>
-              <label className="block text-xs text-text-muted mb-1">Textures (Maps)</label>
-              <input
-                type="number"
-                min="0"
-                value={textureCount}
-                onChange={(e) => setTextureCount(e.target.value)}
-                placeholder="1"
-                className="w-full h-10 rounded-xl bg-surface-2 border border-border px-3 text-sm text-text focus:outline-none focus:border-accent"
-              />
-            </div>
-            <div>
-              <label className="block text-xs text-text-muted mb-1">ป้ายริบบิ้น (Badge)</label>
-              <input
-                type="text"
-                value={badge}
-                onChange={(e) => setBadge(e.target.value.toUpperCase())}
-                placeholder="NEW / HOT / EXCLUSIVE"
-                className="w-full h-10 rounded-xl bg-surface-2 border border-border px-3 text-sm font-mono uppercase text-text focus:outline-none focus:border-accent"
-              />
+
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+              <div>
+                <label className="block text-xs text-text-muted mb-1">
+                  {priceMode === "contact"
+                    ? "ราคา (โหมดติดต่อสอบถาม)"
+                    : priceMode === "free"
+                      ? "ราคา (แจกฟรี)"
+                      : "ราคา (บาท — เว้นว่างเพื่อโชว์ Buy)"}
+                </label>
+                <input
+                  type="number"
+                  min="0"
+                  disabled={priceMode !== "buy"}
+                  value={priceMode === "contact" ? "" : priceMode === "free" ? "0" : price}
+                  onChange={(e) => setPrice(e.target.value)}
+                  placeholder={priceMode === "contact" ? "ติดต่อสอบถามราคา" : "420 หรือเว้นว่าง = Buy"}
+                  className="w-full h-10 rounded-xl bg-surface border border-border px-3 text-sm text-text focus:outline-none focus:border-accent disabled:opacity-50"
+                />
+              </div>
+              <div>
+                <label className="block text-xs text-text-muted mb-1">Polycount (tris)</label>
+                <input
+                  type="number"
+                  min="0"
+                  value={polycount}
+                  onChange={(e) => setPolycount(e.target.value)}
+                  placeholder="1284"
+                  className="w-full h-10 rounded-xl bg-surface border border-border px-3 text-sm text-text focus:outline-none focus:border-accent"
+                />
+              </div>
+              <div>
+                <label className="block text-xs text-text-muted mb-1">Textures (Maps)</label>
+                <input
+                  type="number"
+                  min="0"
+                  value={textureCount}
+                  onChange={(e) => setTextureCount(e.target.value)}
+                  placeholder="1"
+                  className="w-full h-10 rounded-xl bg-surface border border-border px-3 text-sm text-text focus:outline-none focus:border-accent"
+                />
+              </div>
+              <div>
+                <label className="block text-xs text-text-muted mb-1">ป้ายริบบิ้น (Badge)</label>
+                <input
+                  type="text"
+                  value={badge}
+                  onChange={(e) => setBadge(e.target.value.toUpperCase())}
+                  placeholder="NEW / HOT / EXCLUSIVE"
+                  className="w-full h-10 rounded-xl bg-surface border border-border px-3 text-sm font-mono uppercase text-text focus:outline-none focus:border-accent"
+                />
+              </div>
             </div>
           </div>
 

@@ -89,6 +89,28 @@ async function runSuite() {
     });
   }
 
+  await test("TC-U01B", "User", "Homepage Showcase Models", "หน้าแรก (/) แสดงโมเดล 3D จริงใน Hero, ผลงานล่าสุด และคอลเลกชันแนะนำครบทั้ง 4 ชุด", async () => {
+    const html = await (await fetch(`${BASE_URL}/`)).text();
+    const hasRealGlb =
+      html.includes("holy-aura-rainbow.glb") ||
+      html.includes("angel-wings-rainbow.glb") ||
+      html.includes("xmas-aura-snowman.glb");
+    const hasAllCollections =
+      html.includes("Angel Wings Collection") &&
+      html.includes("Holy Aura Collection") &&
+      html.includes("Xmas Aura Collection") &&
+      html.includes("Zodiac Aura Collection");
+    const hasShowcaseCards =
+      html.includes("Angel Wings") &&
+      html.includes("Holy Aura") &&
+      html.includes("Xmas Aura") &&
+      html.includes("Zodiac Aura");
+    return {
+      pass: hasRealGlb && hasAllCollections && hasShowcaseCards,
+      detail: `realGlb=${hasRealGlb}, allCollections=${hasAllCollections}, showcaseCards=${hasShowcaseCards}`,
+    };
+  });
+
   await test("TC-U03", "User", "Unified Catalog Redirect", "ลิงก์เก่า /collections ต้อง Redirect มายัง /products อัตโนมัติ (ยุบรวมเป็นหน้าสินค้าทั้งหมด)", async () => {
     const res = await fetch(`${BASE_URL}/collections`, { redirect: "manual" });
     const loc = res.headers.get("location") || "";

@@ -8,6 +8,7 @@ import { ArrowRight, Sparkles } from "lucide-react";
 import { ScrollReveal } from "@/components/ui/ScrollReveal";
 import { ProductCard } from "@/components/products/ProductCard";
 import { Product } from "@/types/product";
+import { cn } from "@/lib/utils";
 import { useLanguage } from "@/context/LanguageContext";
 
 const ProductQuickViewModal = dynamic(
@@ -26,7 +27,11 @@ export function LatestReleasesSection({ products }: LatestReleasesProps) {
   const { t } = useLanguage();
   const [activeSlug, setActiveSlug] = useState<string | null>(null);
   const [modalLoaded, setModalLoaded] = useState(false);
-  const visibleProducts = products.slice(0, 3);
+  const visibleProducts = products.slice(0, 4);
+
+  if (visibleProducts.length === 0) {
+    return null;
+  }
 
   const handleOpenProduct = (product: Product) => {
     setModalLoaded(true);
@@ -60,8 +65,15 @@ export function LatestReleasesSection({ products }: LatestReleasesProps) {
             </ScrollReveal>
           </div>
 
-          {/* 3 Rounded Cards Grid (opens shared-element 3D Quick-View modal on click) */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+          {/* Balanced Cards Grid (opens shared-element 3D Quick-View modal on click) */}
+          <div
+            className={cn(
+              "grid",
+              visibleProducts.length >= 4
+                ? "grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6"
+                : "grid-cols-1 md:grid-cols-3 gap-8"
+            )}
+          >
             {visibleProducts.map((product, index) => (
               <ScrollReveal key={product.id} delay={index * 0.12} className="h-full">
                 <ProductCard

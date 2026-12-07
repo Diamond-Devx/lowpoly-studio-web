@@ -1,5 +1,5 @@
 import { mockCategories, mockProducts } from "@/data/mock";
-import { getProductVideosMap } from "@/lib/data/site-settings";
+import { getProductPriceModesMap, getProductVideosMap } from "@/lib/data/site-settings";
 import { getDefaultMatchedVideoUrl } from "@/lib/youtube";
 import {
   createAdminSupabaseClient,
@@ -7,7 +7,15 @@ import {
   createServerSupabaseClient,
   getAdminSession,
 } from "@/lib/supabase/server";
-import { Category, ItemType, PedGender, Product, ProductImage, ProductImageKind } from "@/types/product";
+import {
+  Category,
+  ItemType,
+  PedGender,
+  PriceMode,
+  Product,
+  ProductImage,
+  ProductImageKind,
+} from "@/types/product";
 
 interface RawCategoryRow {
   id: string;
@@ -75,7 +83,8 @@ function resolveProductVideoUrl(
 
 function mapProductRow(
   row: RawProductRow,
-  productVideosMap: Record<string, string> = {}
+  productVideosMap: Record<string, string> = {},
+  priceModesMap: Record<string, PriceMode> = {}
 ): Product {
   const catObj = Array.isArray(row.categories) ? row.categories[0] : row.categories;
   const images: ProductImage[] = (row.product_images || [])
@@ -100,6 +109,9 @@ function mapProductRow(
     }
   }
 
+  const parsedPrice = row.price !== null && row.price !== undefined ? Number(row.price) : undefined;
+  const priceMode = priceModesMap[row.slug];
+
   return {
     id: row.id,
     slug: row.slug,
@@ -118,7 +130,8 @@ function mapProductRow(
     item_type: (row.item_type as ItemType) || "prop",
     polycount: row.polycount ?? undefined,
     texture_count: row.texture_count ?? undefined,
-    price: row.price !== null && row.price !== undefined ? Number(row.price) : undefined,
+    price: parsedPrice,
+    price_mode: priceMode,
     badge: row.badge || undefined,
     model_url: row.model_url || undefined,
     video_url: resolveProductVideoUrl(row.slug, row.name, productVideosMap),
@@ -139,13 +152,14 @@ export async function getProducts(): Promise<Product[]> {
   }
 
   try {
-    const [{ data, error }, productVideosMap] = await Promise.all([
+    const [{ data, error }, productVideosMap, priceModesMap] = await Promise.all([
       supabase
         .from("products")
         .select(PRODUCT_SELECT)
         .eq("is_published", true)
         .order("created_at", { ascending: false }),
       getProductVideosMap(),
+      getProductPriceModesMap(),
     ]);
 
     if (error || !data) {
@@ -153,7 +167,7 @@ export async function getProducts(): Promise<Product[]> {
     }
 
     return (data as unknown as RawProductRow[]).map((row) =>
-      mapProductRow(row, productVideosMap)
+      mapProductRow(row, productVideosMap, priceModesMap)
     );
   } catch {
     return mockProducts.filter((p) => p.is_published);
@@ -184,7 +198,7 @@ export async function getProductBySlug(slug: string): Promise<Product | null> {
   }
 
   try {
-    const [{ data, error }, productVideosMap] = await Promise.all([
+    const [{ data, error }, productVideosMap, priceModesMap] = await Promise.all([
       supabase
         .from("products")
         .select(PRODUCT_SELECT)
@@ -192,6 +206,7 @@ export async function getProductBySlug(slug: string): Promise<Product | null> {
         .eq("is_published", true)
         .maybeSingle(),
       getProductVideosMap(),
+      getProductPriceModesMap(),
     ]);
 
     if (error) {
@@ -199,7 +214,7 @@ export async function getProductBySlug(slug: string): Promise<Product | null> {
     }
 
     if (data) {
-      return mapProductRow(data as unknown as RawProductRow, productVideosMap);
+      return mapProductRow(data as unknown as RawProductRow, productVideosMap, priceModesMap);
     }
 
     // Fallback: allow viewing an individual item if it belongs to a PUBLISHED bundle
@@ -221,7 +236,7 @@ export async function getProductBySlug(slug: string): Promise<Product | null> {
           return Boolean(b?.is_published);
         });
         if (inPublishedBundle) {
-          return mapProductRow(rawJoined, productVideosMap);
+          return mapProductRow(rawJoined, productVideosMap, priceModesMap);
         }
       }
     }
@@ -274,17 +289,18 @@ export async function getAllProductsAdmin(): Promise<Product[]> {
   const supabase = session?.supabase ?? createServerSupabaseClient();
   if (!supabase) return mockProducts;
 
-  const [{ data, error }, productVideosMap] = await Promise.all([
+  const [{ data, error }, productVideosMap, priceModesMap] = await Promise.all([
     supabase
       .from("products")
       .select(PRODUCT_SELECT)
       .order("created_at", { ascending: false }),
     getProductVideosMap(),
+    getProductPriceModesMap(),
   ]);
 
   if (error || !data) return [];
   return (data as unknown as RawProductRow[]).map((row) =>
-    mapProductRow(row, productVideosMap)
+    mapProductRow(row, productVideosMap, priceModesMap)
   );
 }
 
